@@ -1,0 +1,29 @@
+:root {
+  /* TARS brand palette */
+  --color-wine-950: #390d2a;
+  --color-wine-900: #601d49;
+  --color-wine-800: #471032;
+  --color-rose-700: #8d365f;
+  --color-rose-500: #bd5579;
+  --color-blush-300: #ea9d9d;
+  --color-cream-100: #ffedd1;
+  --color-cream-50: #fff9ee;
+  --color-white: #ffffff;
+  --color-ink: #3d1730;
+  --color-muted: #765566;
+  --color-success: #197a4a;
+  --color-danger: #b42318;
+  --color-warning: #a86600;
+  --color-border: #601d4922;
+
+  /* Typography */
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-size-kicker: 0.625rem;
+  --font-size-meta: 0.75rem;
+  --font-size-body: 0.875rem;
+  --font-size-title: clamp(2rem, 3vw, 2.625rem);
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}

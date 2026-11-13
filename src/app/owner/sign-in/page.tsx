@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { OwnerAccess } from "@/features/auth/owner-access";
+export default function OwnerSignInPage() { return <main className="owner-access"><Link href="/" className="brand"><span>T</span><b>TARS</b></Link><section className="owner-access-card"><p className="eyebrow">Vehicle owner access</p><h1>Your road records, in one secure place.</h1><p className="muted">Verify your mobile number and driving licence to see records for your linked vehicles.</p><OwnerAccess /><p className="switch-access">Authorised staff? <Link href="/staff/sign-in">Staff sign in</Link></p></section><p className="privacy-line">🔒 Your details are encrypted and used only to verify account access.</p></main>; }
