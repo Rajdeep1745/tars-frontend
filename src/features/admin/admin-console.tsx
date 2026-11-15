@@ -1,6 +1,8 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPenToSquare, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { api, ApiError } from "@/lib/api";
 
 type Violation = {
@@ -62,14 +64,14 @@ const adminShellClass = `min-h-dvh bg-[var(--color-cream-50)] text-[var(--color-
   [&_.admin-user]:my-7 [&_.admin-user]:mx-[7px] [&_.admin-user]:flex [&_.admin-user]:items-center [&_.admin-user]:gap-2.5 [&_.admin-user]:border-b [&_.admin-user]:border-white/20 [&_.admin-user]:pb-5 [&_.admin-user]:pt-4 [&_.admin-user]:font-sans [&_.admin-avatar]:grid [&_.admin-avatar]:size-[37px] [&_.admin-avatar]:place-items-center [&_.admin-avatar]:rounded-full [&_.admin-avatar]:bg-[var(--color-cream-100)] [&_.admin-avatar]:text-xs [&_.admin-avatar]:font-extrabold [&_.admin-avatar]:text-[var(--color-wine-900)] [&_.admin-user_strong]:block [&_.admin-user_strong]:text-xs [&_.admin-user_small]:mt-1 [&_.admin-user_small]:block [&_.admin-user_small]:text-[10px] [&_.admin-user_small]:text-[#ffdde8]
   [&_.admin-sidebar_nav]:grid [&_.admin-sidebar_nav]:gap-1 [&_.admin-nav]:rounded-lg [&_.admin-nav]:px-[13px] [&_.admin-nav]:py-3 [&_.admin-nav]:text-left [&_.admin-nav]:text-[13px] [&_.admin-nav]:font-semibold [&_.admin-nav]:text-[#ffeef3] [&_.admin-nav:hover]:bg-white/10 [&_.admin-nav.active]:bg-white/15 [&_.admin-nav.active]:text-white [&_.admin-nav.active]:shadow-[inset_3px_0_0_var(--color-cream-100)] [&_.admin-logout]:mt-auto [&_.admin-logout]:rounded-lg [&_.admin-logout]:border [&_.admin-logout]:border-white/40 [&_.admin-logout]:bg-[var(--color-danger)] [&_.admin-logout]:px-[13px] [&_.admin-logout]:py-[11px] [&_.admin-logout]:text-left [&_.admin-logout]:text-xs [&_.admin-logout]:font-bold [&_.admin-logout]:text-white [&_.admin-logout:hover]:bg-[#8f1b13]
   [&_.admin-main]:ml-[260px] [&_.admin-main]:max-w-[1450px] [&_.admin-main]:p-[45px_55px_70px] [&_.admin-head]:flex [&_.admin-head]:items-start [&_.admin-head]:justify-between [&_.admin-head]:gap-5 [&_.admin-kicker]:m-0 [&_.admin-kicker]:text-[10px] [&_.admin-kicker]:font-bold [&_.admin-kicker]:uppercase [&_.admin-kicker]:tracking-[0.15em] [&_.admin-kicker]:text-[var(--color-rose-500)] [&_.admin-head_h1]:my-2 [&_.admin-head_h1]:font-serif [&_.admin-head_h1]:text-[42px] [&_.admin-head_h1]:font-semibold [&_.admin-head_h1]:tracking-[-0.055em] [&_.admin-head_h1]:text-[var(--color-wine-900)] [&_.admin-head_>_div_>_p:not(.admin-kicker)]:m-0 [&_.admin-head_>_div_>_p:not(.admin-kicker)]:text-sm [&_.admin-head_>_div_>_p:not(.admin-kicker)]:text-[#765566] [&_.admin-live]:rounded-full [&_.admin-live]:border [&_.admin-live]:border-[var(--color-border)] [&_.admin-live]:bg-white [&_.admin-live]:px-3 [&_.admin-live]:py-[9px] [&_.admin-live]:text-xs [&_.admin-live]:text-[#654254] [&_.admin-live_i]:mr-1.5 [&_.admin-live_i]:inline-block [&_.admin-live_i]:size-2 [&_.admin-live_i]:rounded-full [&_.admin-live_i]:bg-[var(--color-success)]
-  [&_.admin-metrics]:my-[34px] [&_.admin-metrics]:grid [&_.admin-metrics]:gap-3.5 [&_.admin-metrics]:md:grid-cols-2 [&_.admin-metrics]:xl:grid-cols-4 [&_.admin-metrics_article]:min-h-[135px] [&_.admin-metrics_article]:rounded-[14px] [&_.admin-metrics_article]:border [&_.admin-metrics_article]:border-[var(--color-border)] [&_.admin-metrics_article]:bg-[linear-gradient(135deg,#fff_0%,#ffedd1_100%)] [&_.admin-metrics_article]:p-5 [&_.admin-metrics_article]:shadow-sm [&_.admin-metrics_article:nth-child(2)]:bg-[linear-gradient(135deg,#fff_0%,#f9d4d4_100%)] [&_.admin-metrics_span]:block [&_.admin-metrics_span]:text-xs [&_.admin-metrics_span]:text-[#765566] [&_.admin-metrics_strong]:my-2 [&_.admin-metrics_strong]:block [&_.admin-metrics_strong]:font-serif [&_.admin-metrics_strong]:text-[31px] [&_.admin-metrics_strong]:text-[var(--color-wine-900)] [&_.admin-metrics_small]:block [&_.admin-metrics_small]:text-xs [&_.admin-metrics_small]:text-[#765566]
+  [&_.admin-metrics]:my-[34px] [&_.admin-metrics]:grid [&_.admin-metrics]:gap-3.5 [&_.admin-metrics]:md:grid-cols-2 [&_.admin-metrics]:xl:grid-cols-4 [&_.admin-metrics_article]:min-h-[135px] [&_.admin-metrics_article]:rounded-[14px] [&_.admin-metrics_article]:border [&_.admin-metrics_article]:border-[var(--color-border)] [&_.admin-metrics_article]:bg-[linear-gradient(135deg,#fff_0%,#b9e4e8_100%)] [&_.admin-metrics_article]:p-5 [&_.admin-metrics_article]:shadow-sm [&_.admin-metrics_article:nth-child(2)]:bg-[linear-gradient(135deg,#fff_0%,#167d8d30_100%)] [&_.admin-metrics_span]:block [&_.admin-metrics_span]:text-xs [&_.admin-metrics_span]:text-[var(--color-muted)] [&_.admin-metrics_strong]:my-2 [&_.admin-metrics_strong]:block [&_.admin-metrics_strong]:font-serif [&_.admin-metrics_strong]:text-[31px] [&_.admin-metrics_strong]:text-[var(--color-wine-900)] [&_.admin-metrics_small]:block [&_.admin-metrics_small]:text-xs [&_.admin-metrics_small]:text-[var(--color-muted)]
   [&_.admin-panel]:mt-[22px] [&_.admin-panel]:rounded-[15px] [&_.admin-panel]:border [&_.admin-panel]:border-[var(--color-border)] [&_.admin-panel]:bg-white [&_.admin-panel]:p-[25px] [&_.admin-panel]:shadow-sm [&_.admin-panel-head]:flex [&_.admin-panel-head]:items-start [&_.admin-panel-head]:justify-between [&_.admin-panel_h2]:mt-2 [&_.admin-panel_h2]:font-serif [&_.admin-panel_h2]:text-[25px] [&_.admin-panel_h2]:font-semibold [&_.admin-panel_h2]:tracking-[-0.04em] [&_.admin-panel_h2]:text-[var(--color-wine-900)]
   [&_.admin-toolbar]:my-[34px] [&_.admin-toolbar]:flex [&_.admin-toolbar]:items-start [&_.admin-toolbar]:justify-between [&_.admin-toolbar]:gap-5 [&_.admin-toolbar_h2]:m-0 [&_.admin-toolbar_h2]:font-serif [&_.admin-toolbar_h2]:text-[25px] [&_.admin-toolbar_h2]:font-semibold [&_.admin-toolbar_h2]:text-[var(--color-wine-900)] [&_.admin-toolbar_p]:mt-2 [&_.admin-toolbar_p]:text-[13px] [&_.admin-toolbar_p]:text-[#765566] [&_.admin-primary]:rounded-lg [&_.admin-primary]:bg-[var(--color-wine-900)] [&_.admin-primary]:px-3.5 [&_.admin-primary]:py-[11px] [&_.admin-primary]:text-xs [&_.admin-primary]:font-bold [&_.admin-primary]:text-white [&_.admin-primary:hover]:bg-[var(--color-wine-800)] [&_.admin-secondary]:rounded-lg [&_.admin-secondary]:border [&_.admin-secondary]:border-[var(--color-border)] [&_.admin-secondary]:bg-white [&_.admin-secondary]:px-3.5 [&_.admin-secondary]:py-[11px] [&_.admin-secondary]:text-xs [&_.admin-secondary]:font-bold [&_.admin-secondary]:text-[var(--color-wine-900)] [&_.toolbar-buttons]:flex [&_.toolbar-buttons]:gap-2
   [&_.admin-notice]:mt-[22px] [&_.admin-notice]:rounded-lg [&_.admin-notice]:p-3 [&_.admin-notice]:text-[13px] [&_.admin-notice.success]:border [&_.admin-notice.success]:border-[#8cd4a9] [&_.admin-notice.success]:bg-[#e9f8ed] [&_.admin-notice.success]:text-[#155934] [&_.admin-notice.error]:border [&_.admin-notice.error]:border-[#f2a49d] [&_.admin-notice.error]:bg-[#fff0ef] [&_.admin-notice.error]:text-[#8d1d1d]
-  [&_.admin-action-grid]:mt-5 [&_.admin-action-grid]:grid [&_.admin-action-grid]:gap-3 [&_.admin-action-grid]:md:grid-cols-3 [&_.admin-action-grid_button]:min-h-[145px] [&_.admin-action-grid_button]:rounded-xl [&_.admin-action-grid_button]:border [&_.admin-action-grid_button]:border-[var(--color-border)] [&_.admin-action-grid_button]:bg-[linear-gradient(135deg,#fffaf2,#ffebb875)] [&_.admin-action-grid_button]:p-[19px] [&_.admin-action-grid_button]:text-left [&_.admin-action-grid_button]:text-[var(--color-wine-900)] [&_.admin-action-grid_button:hover]:border-[var(--color-rose-500)] [&_.admin-action-grid_span]:block [&_.admin-action-grid_span]:text-xl [&_.admin-action-grid_strong]:my-2 [&_.admin-action-grid_strong]:block [&_.admin-action-grid_strong]:font-serif [&_.admin-action-grid_strong]:text-[17px] [&_.admin-action-grid_p]:m-0 [&_.admin-action-grid_p]:text-xs [&_.admin-action-grid_p]:text-[#765566]
-  [&_.table-panel]:overflow-x-auto [&_.table-panel]:p-0 [&_.table-panel_table]:min-w-[730px] [&_.table-panel_table]:w-full [&_.table-panel_table]:border-collapse [&_.table-panel_th]:bg-[#fff8ee] [&_.table-panel_th]:px-5 [&_.table-panel_th]:py-[15px] [&_.table-panel_th]:text-left [&_.table-panel_th]:text-[10px] [&_.table-panel_th]:uppercase [&_.table-panel_th]:tracking-[0.1em] [&_.table-panel_th]:text-[#765566] [&_.table-panel_td]:border-t [&_.table-panel_td]:border-[var(--color-border)] [&_.table-panel_td]:px-5 [&_.table-panel_td]:py-[18px] [&_.table-panel_td]:text-[13px] [&_.table-panel_td]:text-[#68495a] [&_.table-panel_td_small]:mt-1 [&_.table-panel_td_small]:block [&_.table-panel_td_small]:max-w-[350px] [&_.table-panel_td_small]:text-[11px] [&_.table-panel_td_small]:text-[#987687] [&_.status]:inline-block [&_.status]:rounded-full [&_.status]:px-2 [&_.status]:py-1 [&_.status]:text-[10px] [&_.status]:font-bold [&_.status.active]:bg-[#e5f8eb] [&_.status.active]:text-[#14643c] [&_.status.inactive]:bg-[#ffe9e6] [&_.status.inactive]:text-[#8d1d1d] [&_.row-actions]:flex [&_.row-actions]:gap-2.5 [&_.admin-row-action]:text-xs [&_.admin-row-action]:font-bold [&_.admin-row-action]:text-[var(--color-ink)] [&_.admin-row-action.danger]:text-[var(--color-danger)]
+  [&_.admin-action-grid]:mt-5 [&_.admin-action-grid]:grid [&_.admin-action-grid]:gap-3 [&_.admin-action-grid]:md:grid-cols-3 [&_.admin-action-grid_button]:min-h-[145px] [&_.admin-action-grid_button]:rounded-xl [&_.admin-action-grid_button]:border [&_.admin-action-grid_button]:border-[var(--color-border)] [&_.admin-action-grid_button]:bg-[linear-gradient(135deg,#fff,#b9e4e8)] [&_.admin-action-grid_button]:p-[19px] [&_.admin-action-grid_button]:text-left [&_.admin-action-grid_button]:text-[var(--color-wine-900)] [&_.admin-action-grid_button:hover]:border-[var(--color-rose-500)] [&_.admin-action-grid_span]:block [&_.admin-action-grid_span]:text-xl [&_.admin-action-grid_strong]:my-2 [&_.admin-action-grid_strong]:block [&_.admin-action-grid_strong]:font-serif [&_.admin-action-grid_strong]:text-[17px] [&_.admin-action-grid_p]:m-0 [&_.admin-action-grid_p]:text-xs [&_.admin-action-grid_p]:text-[var(--color-muted)]
+  [&_.table-panel]:overflow-x-auto [&_.table-panel]:p-0 [&_.table-panel_table]:min-w-[730px] [&_.table-panel_table]:w-full [&_.table-panel_table]:border-collapse [&_.table-panel_th]:bg-[var(--color-blush-300)] [&_.table-panel_th]:px-5 [&_.table-panel_th]:py-[15px] [&_.table-panel_th]:text-left [&_.table-panel_th]:text-[10px] [&_.table-panel_th]:uppercase [&_.table-panel_th]:tracking-[0.1em] [&_.table-panel_th]:text-[var(--color-wine-950)] [&_.table-panel_td]:border-t [&_.table-panel_td]:border-[var(--color-border)] [&_.table-panel_td]:px-5 [&_.table-panel_td]:py-[18px] [&_.table-panel_td]:text-[13px] [&_.table-panel_td]:text-[var(--color-ink)] [&_.table-panel_td_small]:mt-1 [&_.table-panel_td_small]:block [&_.table-panel_td_small]:max-w-[350px] [&_.table-panel_td_small]:text-[11px] [&_.table-panel_td_small]:text-[var(--color-muted)] [&_.status]:inline-block [&_.status]:rounded-full [&_.status]:px-2 [&_.status]:py-1 [&_.status]:text-[10px] [&_.status]:font-bold [&_.status.active]:bg-[#e5f8eb] [&_.status.active]:text-[#14643c] [&_.status.inactive]:bg-[#ffe9e6] [&_.status.inactive]:text-[#8d1d1d] [&_.row-actions]:flex [&_.row-actions]:gap-2.5 [&_.admin-row-action]:text-xs [&_.admin-row-action]:font-bold [&_.admin-row-action]:text-[var(--color-ink)] [&_.admin-row-action.danger]:text-[var(--color-danger)]
   [&_.admin-form]:mb-5 [&_.admin-form]:grid [&_.admin-form]:gap-3.5 [&_.admin-form]:rounded-[13px] [&_.admin-form]:border [&_.admin-form]:border-[var(--color-border)] [&_.admin-form]:bg-[linear-gradient(120deg,#fff9ee,#fff)] [&_.admin-form]:p-5 [&_.admin-form]:md:grid-cols-2 [&_.admin-form]:xl:grid-cols-3 [&_.admin-form.compact]:xl:grid-cols-4 [&_.admin-form_label]:text-xs [&_.admin-form_label]:font-bold [&_.admin-form_label]:text-[#674256] [&_.admin-form_input]:mt-2 [&_.admin-form_input]:w-full [&_.admin-form_input]:rounded-lg [&_.admin-form_input]:border [&_.admin-form_input]:border-[#bd557955] [&_.admin-form_input]:p-2.5 [&_.admin-form_input]:focus-visible:ring-2 [&_.admin-form_input]:focus-visible:ring-[var(--color-rose-500)]/30 [&_.admin-form_select]:mt-2 [&_.admin-form_select]:w-full [&_.admin-form_select]:rounded-lg [&_.admin-form_select]:border [&_.admin-form_select]:border-[#bd557955] [&_.admin-form_select]:p-2.5 [&_.form-hint]:self-center [&_.form-hint]:text-[11px] [&_.form-hint]:leading-relaxed [&_.form-hint]:text-[#765566]
-  [&_.manager-grid]:grid [&_.manager-grid]:gap-3.5 [&_.manager-grid]:md:grid-cols-2 [&_.manager-grid]:xl:grid-cols-3 [&_.manager-grid_article]:relative [&_.manager-grid_article]:rounded-[13px] [&_.manager-grid_article]:border [&_.manager-grid_article]:border-[var(--color-border)] [&_.manager-grid_article]:bg-[linear-gradient(145deg,#fff,#ffedd1)] [&_.manager-grid_article]:p-[21px] [&_.manager-card-actions]:absolute [&_.manager-card-actions]:right-4 [&_.manager-card-actions]:top-4 [&_.manager-card-actions]:flex [&_.manager-card-actions]:gap-2 [&_.manager-card-actions_button]:grid [&_.manager-card-actions_button]:size-8 [&_.manager-card-actions_button]:place-items-center [&_.manager-card-actions_button]:rounded-full [&_.manager-edit]:border [&_.manager-edit]:border-[var(--color-border)] [&_.manager-edit]:bg-white [&_.manager-edit]:text-[var(--color-ink)] [&_.manager-delete]:border [&_.manager-delete]:border-red-200 [&_.manager-delete]:bg-red-50 [&_.manager-delete]:text-[var(--color-danger)] [&_.manager-avatar]:grid [&_.manager-avatar]:size-[42px] [&_.manager-avatar]:place-items-center [&_.manager-avatar]:rounded-full [&_.manager-avatar]:bg-[var(--color-wine-900)] [&_.manager-avatar]:text-xs [&_.manager-avatar]:font-bold [&_.manager-avatar]:text-white [&_.manager-grid_h3]:mb-1 [&_.manager-grid_h3]:mt-4 [&_.manager-grid_h3]:font-serif [&_.manager-grid_h3]:text-[19px] [&_.manager-grid_h3]:text-[var(--color-wine-900)] [&_.manager-grid_p]:m-0 [&_.manager-grid_p]:text-xs [&_.manager-grid_p]:text-[#765566] [&_.manager-area]:mt-5 [&_.manager-area]:border-t [&_.manager-area]:border-[var(--color-border)] [&_.manager-area]:pt-3.5 [&_.manager-area_small]:block [&_.manager-area_small]:text-[10px] [&_.manager-area_small]:uppercase [&_.manager-area_small]:text-[#907084] [&_.manager-area_strong]:mt-1 [&_.manager-area_strong]:block [&_.manager-area_strong]:text-[13px] [&_.manager-area_strong]:text-[var(--color-wine-900)]
+  [&_.manager-grid]:grid [&_.manager-grid]:gap-3.5 [&_.manager-grid]:md:grid-cols-2 [&_.manager-grid]:xl:grid-cols-3 [&_.manager-grid_article]:relative [&_.manager-grid_article]:rounded-[13px] [&_.manager-grid_article]:border [&_.manager-grid_article]:border-[var(--color-border)] [&_.manager-grid_article]:bg-[linear-gradient(145deg,#fff,#d9f1f3)] [&_.manager-grid_article]:p-[21px] [&_.manager-grid_article]:shadow-[0_12px_24px_#0b2d3f0d] [&_.manager-card-actions]:absolute [&_.manager-card-actions]:right-4 [&_.manager-card-actions]:top-4 [&_.manager-card-actions]:flex [&_.manager-card-actions]:gap-2 [&_.manager-card-actions_button]:grid [&_.manager-card-actions_button]:size-9 [&_.manager-card-actions_button]:place-items-center [&_.manager-card-actions_button]:rounded-full [&_.manager-card-actions_button]:transition [&_.manager-card-actions_button:hover]:-translate-y-0.5 [&_.manager-edit]:border [&_.manager-edit]:border-[var(--color-border)] [&_.manager-edit]:bg-white [&_.manager-edit]:text-[var(--color-wine-900)] [&_.manager-delete]:border [&_.manager-delete]:border-red-200 [&_.manager-delete]:bg-red-50 [&_.manager-delete]:text-[var(--color-danger)] [&_.manager-avatar]:grid [&_.manager-avatar]:size-[42px] [&_.manager-avatar]:place-items-center [&_.manager-avatar]:rounded-full [&_.manager-avatar]:bg-[linear-gradient(135deg,var(--color-wine-950),var(--color-rose-500))] [&_.manager-avatar]:text-xs [&_.manager-avatar]:font-bold [&_.manager-avatar]:text-white [&_.manager-grid_h3]:mb-1 [&_.manager-grid_h3]:mt-4 [&_.manager-grid_h3]:text-[19px] [&_.manager-grid_h3]:font-bold [&_.manager-grid_h3]:text-[var(--color-wine-900)] [&_.manager-grid_p]:m-0 [&_.manager-grid_p]:text-xs [&_.manager-grid_p]:text-[var(--color-muted)] [&_.manager-area]:mt-5 [&_.manager-area]:border-t [&_.manager-area]:border-[var(--color-border)] [&_.manager-area]:pt-3.5 [&_.manager-area_small]:block [&_.manager-area_small]:text-[10px] [&_.manager-area_small]:uppercase [&_.manager-area_small]:text-[var(--color-muted)] [&_.manager-area_strong]:mt-1 [&_.manager-area_strong]:block [&_.manager-area_strong]:text-[13px] [&_.manager-area_strong]:text-[var(--color-wine-900)]
   [&_.audit-list_article]:flex [&_.audit-list_article]:items-center [&_.audit-list_article]:gap-3 [&_.audit-list_article]:border-b [&_.audit-list_article]:border-[var(--color-border)] [&_.audit-list_article]:py-3.5 [&_.audit-dot]:size-2 [&_.audit-dot]:rounded-full [&_.audit-dot]:bg-[var(--color-rose-500)] [&_.audit-list_strong]:text-[13px] [&_.audit-list_strong]:text-[var(--color-wine-900)] [&_.audit-list_p]:m-0 [&_.audit-list_p]:text-[11px] [&_.audit-list_p]:text-[#876577] [&_.audit-list_time]:ml-auto [&_.audit-list_time]:text-[11px] [&_.audit-list_time]:text-[#876577]
   [&_.modal-backdrop]:fixed [&_.modal-backdrop]:inset-0 [&_.modal-backdrop]:z-50 [&_.modal-backdrop]:grid [&_.modal-backdrop]:place-items-center [&_.modal-backdrop]:bg-[#390d2a75] [&_.modal-backdrop]:p-5 [&_.modal-backdrop]:backdrop-blur-sm [&_.admin-modal]:w-full [&_.admin-modal]:max-w-[510px] [&_.admin-modal]:rounded-[15px] [&_.admin-modal]:border [&_.admin-modal]:border-[var(--color-border)] [&_.admin-modal]:bg-white [&_.admin-modal]:shadow-2xl [&_.modal-head]:flex [&_.modal-head]:items-center [&_.modal-head]:justify-between [&_.modal-head]:border-b [&_.modal-head]:border-[var(--color-border)] [&_.modal-head]:p-[21px_23px] [&_.modal-head_h2]:m-0 [&_.modal-head_h2]:font-serif [&_.modal-head_h2]:text-[23px] [&_.modal-head_h2]:text-[var(--color-wine-900)] [&_.modal-form]:grid [&_.modal-form]:gap-4 [&_.modal-form]:p-[23px] [&_.confirm-content]:grid [&_.confirm-content]:gap-4 [&_.confirm-content]:p-[23px] [&_.modal-form_label]:text-xs [&_.modal-form_label]:font-bold [&_.modal-form_label]:text-[#765566] [&_.modal-form_input]:mt-2 [&_.modal-form_input]:w-full [&_.modal-form_input]:rounded-lg [&_.modal-form_input]:border [&_.modal-form_input]:border-[#bd557955] [&_.modal-form_input]:p-2.5 [&_.modal-form_select]:mt-2 [&_.modal-form_select]:w-full [&_.modal-form_select]:rounded-lg [&_.modal-form_select]:border [&_.modal-form_select]:border-[#bd557955] [&_.modal-form_select]:p-2.5 [&_.modal-actions]:mt-1 [&_.modal-actions]:flex [&_.modal-actions]:justify-end [&_.modal-actions]:gap-2 [&_.admin-danger]:rounded-lg [&_.admin-danger]:bg-[var(--color-danger)] [&_.admin-danger]:px-3.5 [&_.admin-danger]:py-[11px] [&_.admin-danger]:text-xs [&_.admin-danger]:font-bold [&_.admin-danger]:text-white
   max-[900px]:[&_.admin-sidebar]:w-[210px] max-[900px]:[&_.admin-main]:ml-[210px] max-[900px]:[&_.admin-main]:p-7 max-[620px]:[&_.admin-sidebar]:relative max-[620px]:[&_.admin-sidebar]:w-full max-[620px]:[&_.admin-sidebar]:min-h-0 max-[620px]:[&_.admin-main]:ml-0 max-[620px]:[&_.admin-main]:p-[28px_18px] max-[620px]:[&_.admin-head]:block max-[620px]:[&_.admin-live]:mt-4 max-[620px]:[&_.admin-live]:inline-block max-[620px]:[&_.admin-toolbar]:block max-[620px]:[&_.toolbar-buttons]:mt-3.5 max-[620px]:[&_.audit-list_time]:hidden`;
@@ -285,11 +287,7 @@ export function AdminConsole() {
             managers={managers}
             areas={areas}
             onCreate={(value) =>
-              post(
-                "/admin/area-managers",
-                value,
-                "Area manager account created with a temporary password.",
-              )
+              post("/admin/area-managers", value, "Area manager account created. Assign a jurisdiction before the manager can sign in.")
             }
             onAssign={(value) =>
               post(
@@ -639,7 +637,7 @@ function ManagersPanel({
 }: {
   managers: Manager[];
   areas: Area[];
-  onCreate: (value: { name: string; email: string }) => void;
+  onCreate: (value: { name: string; email: string; password: string; areaId: string }) => void;
   onAssign: (value: {
     managerId: string;
     areaId: string;
@@ -676,6 +674,7 @@ function ManagersPanel({
       </section>
       {mode === "create" && (
         <ManagerForm
+          areas={areas}
           onSubmit={(value) => {
             onCreate(value);
             setMode(null);
@@ -701,14 +700,14 @@ function ManagersPanel({
                 aria-label={`Edit ${manager.name} area`}
                 onClick={() => onEditArea(manager)}
               >
-                Edit
+                <FontAwesomeIcon icon={faPenToSquare} aria-hidden="true" />
               </button>
               <button
                 className="manager-delete"
                 aria-label={`Remove ${manager.name}`}
                 onClick={() => onDelete(manager)}
               >
-                Remove
+                <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
               </button>
             </div>
             <div className="manager-avatar">
@@ -1112,9 +1111,11 @@ function FineRuleForm({
   );
 }
 function ManagerForm({
+  areas,
   onSubmit,
 }: {
-  onSubmit: (value: { name: string; email: string }) => void;
+  areas: Area[];
+  onSubmit: (value: { name: string; email: string; password: string; areaId: string }) => void;
 }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1122,6 +1123,8 @@ function ManagerForm({
     onSubmit({
       name: String(form.get("name")),
       email: String(form.get("email")),
+      password: String(form.get("password")),
+      areaId: String(form.get("areaId")),
     });
   };
   return (
@@ -1139,10 +1142,18 @@ function ManagerForm({
           placeholder="manager@tars.local"
         />
       </label>
-      <p className="form-hint">
-        The temporary password is <strong>Tars@2026</strong>; ask the manager to
-        change it after first access.
-      </p>
+      <label>
+        Initial password
+        <input name="password" type="password" minLength={12} autoComplete="new-password" required />
+      </label>
+      <label>
+        Jurisdiction
+        <select name="areaId" required>
+          <option value="">Select an active area</option>
+          {areas.filter((area) => area.isActive).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+        </select>
+      </label>
+      <p className="form-hint">Use a unique, secure password. TARS never returns or displays it after account creation.</p>
       <button className="admin-primary">Create account</button>
     </form>
   );

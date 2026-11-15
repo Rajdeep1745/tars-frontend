@@ -1,24 +1,24 @@
 :root {
-  /* TARS brand palette */
-  --color-wine-950: #390d2a;
-  --color-wine-900: #601d49;
-  --color-wine-800: #471032;
-  --color-rose-700: #8d365f;
-  --color-rose-500: #bd5579;
-  --color-blush-300: #ea9d9d;
-  --color-cream-100: #ffedd1;
-  --color-cream-50: #fff9ee;
+  /* TARS operational palette: navy, teal, aqua and neutral surfaces */
+  --color-wine-950: #071b2b;
+  --color-wine-900: #0b2d3f;
+  --color-wine-800: #0d4453;
+  --color-rose-700: #126a79;
+  --color-rose-500: #167d8d;
+  --color-blush-300: #b9e4e8;
+  --color-cream-100: #d9f1f3;
+  --color-cream-50: #f8fbfb;
   --color-white: #ffffff;
-  --color-ink: #3d1730;
-  --color-muted: #765566;
+  --color-ink: #102f3d;
+  --color-muted: #567078;
   --color-success: #197a4a;
   --color-danger: #b42318;
   --color-warning: #a86600;
-  --color-border: #601d4922;
+  --color-border: #0b2d3f1f;
 
   /* Typography */
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: "Times New Roman", Times, serif;
+  --font-display: "Times New Roman", Times, serif;
   --font-size-kicker: 0.625rem;
   --font-size-meta: 0.75rem;
   --font-size-body: 0.875rem;

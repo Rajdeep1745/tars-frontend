@@ -83,8 +83,8 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
     router.replace("/");
   }
   return (
-    <div className="min-h-dvh bg-[var(--color-cream-50)] lg:flex">
-      <aside className="flex w-full flex-row items-center bg-[var(--color-wine-900)] p-4 text-white lg:min-h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:p-[25px_16px]">
+    <div className="min-h-dvh bg-[radial-gradient(circle_at_85%_10%,#b9e4e84d_0%,transparent_25%),var(--color-cream-50)] lg:flex">
+      <aside className="flex w-full flex-row items-center bg-[linear-gradient(165deg,var(--color-wine-950)_0%,var(--color-wine-900)_38%,var(--color-rose-700)_72%,var(--color-rose-500)_100%)] p-4 text-white shadow-[12px_0_36px_#0b2d3f1c] lg:min-h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:p-[25px_16px]">
         <a
           href="/"
           className="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[0.08em]"
@@ -138,7 +138,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
               {data.area ?? "Personal account"}
             </p>
-            <h1 className="mt-2 font-serif text-3xl font-semibold tracking-[-0.055em] text-[var(--color-wine-900)] sm:text-[39px]">
+            <h1 className="mt-2 text-3xl font-bold tracking-[-0.055em] text-[var(--color-wine-900)] sm:text-[39px]">
               {data.title}
             </h1>
           </div>
@@ -154,7 +154,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
         <section className="grid gap-3 md:grid-cols-3">
           {data.metrics.map((metric) => (
             <article
-              className="rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-[0_10px_25px_#601d4908]"
+              className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff,#f4fbfb)] p-5 shadow-[0_10px_25px_#0b2d3f0d]"
               key={metric.label}
             >
               <span className="block text-xs text-[#765566]">
@@ -172,13 +172,13 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           ))}
         </section>
         {data.actions && (
-          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-[#fffdf9] p-[18px] shadow-[0_10px_25px_#601d4908] sm:p-[26px]">
+          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-white p-[18px] shadow-[0_10px_25px_#0b2d3f0d] sm:p-[26px]">
             <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
                   Priority actions
                 </p>
-                <h2 className="mt-2 font-serif text-[23px] font-semibold tracking-[-0.04em] text-[var(--color-wine-900)]">
+                <h2 className="mt-2 text-[23px] font-bold tracking-[-0.04em] text-[var(--color-wine-900)]">
                   Continue your work
                 </h2>
               </div>
@@ -189,8 +189,8 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
                 <button
                   className={
                     index === 0
-                      ? "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-wine-900)] bg-gradient-to-br from-[var(--color-wine-900)] to-[var(--color-rose-500)] p-[18px] text-left text-white"
-                      : "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-border)] bg-[#fff6f0] p-[18px] text-left text-[#54233f] hover:border-[var(--color-rose-500)]"
+                      ? "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-wine-900)] bg-[linear-gradient(135deg,var(--color-wine-950),var(--color-rose-500))] p-[18px] text-left text-white shadow-[0_10px_22px_#167d8d30]"
+                      : "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-border)] bg-[#f4fbfb] p-[18px] text-left text-[var(--color-ink)] hover:border-[var(--color-rose-500)]"
                   }
                   key={action}
                 >
@@ -219,13 +219,13 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           </section>
         )}
         {data.vehicles && (
-          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-[#fffdf9] p-[18px] shadow-[0_10px_25px_#601d4908] sm:p-[26px]">
+          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-white p-[18px] shadow-[0_10px_25px_#0b2d3f0d] sm:p-[26px]">
             <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
                   Verified records
                 </p>
-                <h2 className="mt-2 font-serif text-[23px] font-semibold tracking-[-0.04em] text-[var(--color-wine-900)]">
+                <h2 className="mt-2 text-[23px] font-bold tracking-[-0.04em] text-[var(--color-wine-900)]">
                   Linked vehicles
                 </h2>
               </div>
@@ -237,7 +237,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
               {data.vehicles.map((vehicle) => (
                 <article
                   key={vehicle.id}
-                  className="flex items-center gap-3 rounded-[10px] bg-[#fff6f0] p-[15px]"
+                  className="flex items-center gap-3 rounded-[10px] bg-[#f4fbfb] p-[15px]"
                 >
                   <div
                     className="text-[22px] text-[var(--color-rose-500)]"

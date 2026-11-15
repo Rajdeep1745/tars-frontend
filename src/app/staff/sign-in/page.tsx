@@ -4,7 +4,7 @@ import { StaffSignIn } from "@/features/auth/staff-sign-in";
 export default function StaffSignInPage() {
   return (
     <main className="grid min-h-dvh bg-[var(--color-cream-50)] md:grid-cols-2">
-      <section className="flex min-h-[310px] flex-col justify-between bg-[linear-gradient(155deg,#3e102e_0%,#601d49_48%,#bd5579_100%)] px-7 py-7 text-white sm:px-12 sm:py-[42px] md:px-[max(8vw,48px)]">
+      <section className="flex min-h-[310px] flex-col justify-between bg-[radial-gradient(circle_at_85%_15%,#b9e4e855_0%,transparent_34%),linear-gradient(155deg,var(--color-wine-950)_0%,var(--color-wine-900)_48%,var(--color-rose-500)_100%)] px-7 py-7 text-white sm:px-12 sm:py-[42px] md:px-[max(8vw,48px)]">
         <Link
           href="/"
           className="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[0.08em]"
@@ -18,7 +18,7 @@ export default function StaffSignInPage() {
           <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-cream-100)]">
             Operational access
           </p>
-          <h1 className="my-4 font-serif text-[clamp(40px,4.4vw,65px)] font-semibold leading-[1.03] tracking-[-0.065em]">
+          <h1 className="my-4 text-[clamp(40px,4.4vw,65px)] font-bold leading-[1.03] tracking-[-0.065em]">
             Built for accountable road safety.
           </h1>
           <p className="max-w-[430px] leading-[1.7] text-[var(--color-cream-100)]">
@@ -38,7 +38,7 @@ export default function StaffSignInPage() {
           <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
             Staff portal
           </p>
-          <h2 className="mb-1 mt-2 font-serif text-[35px] font-semibold tracking-[-0.05em] text-[var(--color-wine-900)]">
+          <h2 className="mb-1 mt-2 text-[35px] font-bold tracking-[-0.05em] text-[var(--color-wine-900)]">
             Welcome back
           </h2>
           <p className="leading-relaxed text-[#765566]">

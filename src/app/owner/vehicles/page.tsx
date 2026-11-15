@@ -1,4 +1,4 @@
-import { DashboardPortal } from "@/components/dashboard-portal";
+import { OwnerWorkspace } from "@/features/owner/owner-workspace";
 export default function OwnerVehiclesPage() {
-  return <DashboardPortal kind="owner" />;
+  return <OwnerWorkspace view="vehicles" />;
 }

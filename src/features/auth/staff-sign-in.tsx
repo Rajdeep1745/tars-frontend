@@ -29,13 +29,13 @@ export function StaffSignIn() {
     <form onSubmit={submit} className="mt-[30px] space-y-[18px]">
       <div>
         <label
-          className="mb-2 block text-[13px] font-bold text-[#563447]"
+          className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]"
           htmlFor="email"
         >
           Work email
         </label>
         <input
-          className="w-full rounded-[9px] border border-[#bd557955] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
+          className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
           id="email"
           type="email"
           value={email}
@@ -46,13 +46,13 @@ export function StaffSignIn() {
       </div>
       <div>
         <label
-          className="mb-2 block text-[13px] font-bold text-[#563447]"
+          className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]"
           htmlFor="password"
         >
           Password
         </label>
         <input
-          className="w-full rounded-[9px] border border-[#bd557955] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
+          className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
           id="password"
           type="password"
           value={password}
@@ -70,12 +70,12 @@ export function StaffSignIn() {
         </p>
       )}
       <button
-        className="flex w-full items-center justify-center rounded-[10px] bg-gradient-to-r from-[var(--color-wine-900)] to-[var(--color-rose-500)] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#601d4930] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)] focus-visible:ring-offset-2"
+        className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
         disabled={loading}
       >
         {loading ? "Signing in…" : "Sign in securely"}
       </button>
-      <p className="text-center text-xs leading-relaxed text-[#765566]">
+      <p className="text-center text-xs leading-relaxed text-[var(--color-muted)]">
         Demo password: <code>Tars@2026</code>
       </p>
     </form>
