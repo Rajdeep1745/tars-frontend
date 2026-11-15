@@ -8,46 +8,46 @@ The web app is built with Next.js App Router, TypeScript and Tailwind CSS. It co
 
 ### Roles
 
-| Role | Primary frontend goal | Main responsibilities |
-| --- | --- | --- |
-| System administrator | Configure the system safely | Manage violation catalogue and fine schedules; provision area managers; assign areas; review audit activity. |
-| Area manager | Operate a geographical area | Create officer accounts; manage officer-to-area assignments; monitor reports; review appeals and complaints. |
-| Police officer | Complete enforcement work quickly | Look up vehicles, verify documents, issue challans, upload evidence, search records and view violation history. |
-| Vehicle owner | Resolve personal vehicle matters on a phone | Verify identity, access linked vehicles, view/pay challans, track payments, submit appeals and read notifications. |
+| Role                 | Primary frontend goal                       | Main responsibilities                                                                                              |
+| -------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| System administrator | Configure the system safely                 | Manage violation catalogue and fine schedules; provision area managers; assign areas; review audit activity.       |
+| Area manager         | Operate a geographical area                 | Create officer accounts; manage officer-to-area assignments; monitor reports; review appeals and complaints.       |
+| Police officer       | Complete enforcement work quickly           | Look up vehicles, verify documents, issue challans, upload evidence, search records and view violation history.    |
+| Vehicle owner        | Resolve personal vehicle matters on a phone | Verify identity, access linked vehicles, view/pay challans, track payments, submit appeals and read notifications. |
 
 ## 2 Route map and access model
 
 Use route groups to separate public owner access from authenticated operational portals. A server-side route guard reads the authenticated session and redirects unauthenticated users to the appropriate entry route. A second guard validates that the active role may enter the route; area scope is enforced by API responses and reflected in the interface.
 
-| Route | Access | Purpose |
-| --- | --- | --- |
-| `/` | Public | Product landing page and entry-point selector; retain the current TARS shell as its foundation. |
-| `/owner/sign-in` | Public | Mobile number, licence number and at least one vehicle-registration input. Never identify which detail is invalid. |
-| `/owner/verify-otp` | Owner verification in progress | OTP entry, expiry timer, resend control and attempt feedback. |
-| `/owner/vehicles` | Verified vehicle owner | Linked-vehicle switcher and owner overview. |
-| `/owner/vehicles/[vehicleId]` | Verified linked owner | Vehicle-specific challans, history and documents summary. |
-| `/owner/challans/[challanId]` | Verified linked owner | Challan details, evidence preview where permitted, amount, payment state and actions. |
-| `/owner/challans/[challanId]/pay` | Verified linked owner | Payment-intent review and redirect/return handling. |
-| `/owner/payments/[paymentId]` | Verified linked owner | Payment result and current gateway confirmation state. |
-| `/owner/appeals/new?challanId=` | Verified linked owner | Appeal reason and supporting-evidence upload. |
-| `/owner/appeals/[appealId]` | Verified linked owner | Appeal timeline, reviewer decision and status changes. |
-| `/owner/notifications` | Verified linked owner | Notification delivery and event history. |
-| `/staff/sign-in` | Public | Username/email and password login for staff roles. |
-| `/admin` | System administrator | Administration overview. |
-| `/admin/violations` | System administrator | Violation types and dated fine schedules. |
-| `/admin/area-managers` | System administrator | Area-manager provisioning and assignment. |
-| `/admin/areas` | System administrator | Area configuration and manager mapping. |
-| `/admin/audit` | System administrator | Filterable audit trail. |
-| `/manager` | Area manager | Area operational overview. |
-| `/manager/officers` | Area manager | Officer creation and area assignment. |
-| `/manager/reports` | Area manager | Area-scoped challan, collection and enforcement reports. |
-| `/manager/appeals` | Area manager | Appeal/complaint queue and detail review. |
-| `/officer` | Police officer | Field-work home showing current area and recent work. |
-| `/officer/vehicles/search` | Police officer | Registration-based vehicle search. |
-| `/officer/vehicles/[vehicleId]` | Police officer in permitted area | Vehicle record, documents and violation history. |
-| `/officer/challans/new` | Police officer | Guided challan creation flow. |
-| `/officer/challans` | Police officer | Search issued challans by number, registration or date. |
-| `/officer/challans/[challanId]` | Police officer in permitted area | Challan detail, evidence and status. |
+| Route                             | Access                           | Purpose                                                                                                            |
+| --------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/`                               | Public                           | Product landing page and entry-point selector; retain the current TARS shell as its foundation.                    |
+| `/owner/sign-in`                  | Public                           | Mobile number, licence number and at least one vehicle-registration input. Never identify which detail is invalid. |
+| `/owner/verify-otp`               | Owner verification in progress   | OTP entry, expiry timer, resend control and attempt feedback.                                                      |
+| `/owner/vehicles`                 | Verified vehicle owner           | Linked-vehicle switcher and owner overview.                                                                        |
+| `/owner/vehicles/[vehicleId]`     | Verified linked owner            | Vehicle-specific challans, history and documents summary.                                                          |
+| `/owner/challans/[challanId]`     | Verified linked owner            | Challan details, evidence preview where permitted, amount, payment state and actions.                              |
+| `/owner/challans/[challanId]/pay` | Verified linked owner            | Payment-intent review and redirect/return handling.                                                                |
+| `/owner/payments/[paymentId]`     | Verified linked owner            | Payment result and current gateway confirmation state.                                                             |
+| `/owner/appeals/new?challanId=`   | Verified linked owner            | Appeal reason and supporting-evidence upload.                                                                      |
+| `/owner/appeals/[appealId]`       | Verified linked owner            | Appeal timeline, reviewer decision and status changes.                                                             |
+| `/owner/notifications`            | Verified linked owner            | Notification delivery and event history.                                                                           |
+| `/staff/sign-in`                  | Public                           | Username/email and password login for staff roles.                                                                 |
+| `/admin`                          | System administrator             | Administration overview.                                                                                           |
+| `/admin/violations`               | System administrator             | Violation types and dated fine schedules.                                                                          |
+| `/admin/area-managers`            | System administrator             | Area-manager provisioning and assignment.                                                                          |
+| `/admin/areas`                    | System administrator             | Area configuration and manager mapping.                                                                            |
+| `/admin/audit`                    | System administrator             | Filterable audit trail.                                                                                            |
+| `/manager`                        | Area manager                     | Area operational overview.                                                                                         |
+| `/manager/officers`               | Area manager                     | Officer creation and area assignment.                                                                              |
+| `/manager/reports`                | Area manager                     | Area-scoped challan, collection and enforcement reports.                                                           |
+| `/manager/appeals`                | Area manager                     | Appeal/complaint queue and detail review.                                                                          |
+| `/officer`                        | Police officer                   | Field-work home showing current area and recent work.                                                              |
+| `/officer/vehicles/search`        | Police officer                   | Registration-based vehicle search.                                                                                 |
+| `/officer/vehicles/[vehicleId]`   | Police officer in permitted area | Vehicle record, documents and violation history.                                                                   |
+| `/officer/challans/new`           | Police officer                   | Guided challan creation flow.                                                                                      |
+| `/officer/challans`               | Police officer                   | Search issued challans by number, registration or date.                                                            |
+| `/officer/challans/[challanId]`   | Police officer in permitted area | Challan detail, evidence and status.                                                                               |
 
 ### Post-login routing
 
@@ -122,14 +122,14 @@ Use route groups to separate public owner access from authenticated operational 
 
 ### Required states on every data screen
 
-| State | UI behaviour |
-| --- | --- |
-| Loading | Use skeletons matching the final card/table layout. Do not use blank pages or indefinite spinners. |
-| Empty | Explain why the list is empty and provide the relevant next action or filter reset. |
-| Error | Plain-language error summary, optional detail suitable for the user, retry action and preserved filters/forms where safe. |
-| Permission denied | Explain that the item is outside the user’s access; do not render identifiers or metadata from the protected resource. |
+| State                       | UI behaviour                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Loading                     | Use skeletons matching the final card/table layout. Do not use blank pages or indefinite spinners.                        |
+| Empty                       | Explain why the list is empty and provide the relevant next action or filter reset.                                       |
+| Error                       | Plain-language error summary, optional detail suitable for the user, retry action and preserved filters/forms where safe. |
+| Permission denied           | Explain that the item is outside the user’s access; do not render identifiers or metadata from the protected resource.    |
 | Offline/interrupted request | Preserve unsent field data locally only for the active session; tell the user that server confirmation is still required. |
-| Success | Confirm the completed action, show its reference number or new status, and expose the next likely action. |
+| Success                     | Confirm the completed action, show its reference number or new status, and expose the next likely action.                 |
 
 ## 5 Component and feature architecture
 
@@ -174,16 +174,16 @@ src/
 
 ### Reusable components
 
-| Component | Required behaviour |
-| --- | --- |
-| `DataTable` | Server pagination, column sorting, filter slots, row navigation, responsive card fallback and empty/error state hooks. |
-| `StatusBadge` | Label plus color; valid values include pending, paid, failed, awaiting confirmation, in review, resolved, active and inactive. Never communicate state by color alone. |
-| `FileUpload` | Configurable accepted types/size, progress, retry/remove, accessible drop zone and thumbnail/metadata preview. |
-| `VehicleSwitcher` | Displays only verified linked vehicles; clearly shows active registration and makes switches explicit. |
-| `ChallanSummary` | Reusable reference number, registration, violations, amount, status and action slot for list and detail contexts. |
-| `AuditTimeline` | Chronological status/action entries with actor, timestamp and safe metadata. |
-| `ConfirmDialog` | Used for challan issue, status decision, account deactivation and similar consequential actions. |
-| `ApiErrorNotice` | Converts API error codes into stable user messages while optionally retaining a request ID for support/debugging. |
+| Component         | Required behaviour                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DataTable`       | Server pagination, column sorting, filter slots, row navigation, responsive card fallback and empty/error state hooks.                                                 |
+| `StatusBadge`     | Label plus color; valid values include pending, paid, failed, awaiting confirmation, in review, resolved, active and inactive. Never communicate state by color alone. |
+| `FileUpload`      | Configurable accepted types/size, progress, retry/remove, accessible drop zone and thumbnail/metadata preview.                                                         |
+| `VehicleSwitcher` | Displays only verified linked vehicles; clearly shows active registration and makes switches explicit.                                                                 |
+| `ChallanSummary`  | Reusable reference number, registration, violations, amount, status and action slot for list and detail contexts.                                                      |
+| `AuditTimeline`   | Chronological status/action entries with actor, timestamp and safe metadata.                                                                                           |
+| `ConfirmDialog`   | Used for challan issue, status decision, account deactivation and similar consequential actions.                                                                       |
+| `ApiErrorNotice`  | Converts API error codes into stable user messages while optionally retaining a request ID for support/debugging.                                                      |
 
 ## 6 Data, API and client rules
 

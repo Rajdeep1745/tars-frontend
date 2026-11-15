@@ -66,14 +66,14 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
   }, [kind, pathname, router]);
   if (!data && state === "loading")
     return (
-      <main className="portal-loading">
-        <div className="spinner" />
+      <main className="grid min-h-dvh place-content-center gap-4 bg-[var(--color-cream-100)] text-center text-[var(--color-wine-900)]">
+        <div className="mx-auto size-8 animate-spin rounded-full border-[3px] border-[var(--color-border)] border-t-[var(--color-rose-500)]" />
         <p>Loading your secure workspace…</p>
       </main>
     );
   if (!data)
     return (
-      <main className="portal-loading">
+      <main className="grid min-h-dvh place-content-center bg-[var(--color-cream-100)] text-center text-[var(--color-wine-900)]">
         <p>We could not load this workspace.</p>
       </main>
     );
@@ -83,19 +83,28 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
     router.replace("/");
   }
   return (
-    <div className={`portal ${kind === "owner" ? "owner-portal" : ""}`}>
-      <aside className="sidebar">
-        <a href="/" className="brand">
-          <span>T</span>
+    <div className="min-h-dvh bg-[var(--color-cream-50)] lg:flex">
+      <aside className="flex w-full flex-row items-center bg-[var(--color-wine-900)] p-4 text-white lg:min-h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:p-[25px_16px]">
+        <a
+          href="/"
+          className="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[0.08em]"
+        >
+          <span className="grid size-[29px] place-items-center rounded-[9px] bg-[var(--color-cream-100)] font-black text-[var(--color-wine-900)]">
+            T
+          </span>
           <b>TARS</b>
         </a>
-        <p className="sidebar-label">
+        <p className="hidden mt-[45px] mb-[13px] text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-blush-300)] lg:block">
           {kind === "owner" ? "Your account" : "Operations"}
         </p>
-        <nav>
+        <nav className="hidden gap-1 lg:grid">
           {(nav[section] ?? []).map((item, index) => (
             <a
-              className={index === 0 ? "nav-item active" : "nav-item"}
+              className={
+                index === 0
+                  ? "rounded-lg bg-white/15 px-3 py-[11px] text-[13px] text-white"
+                  : "rounded-lg px-3 py-[11px] text-[13px] text-[#ffeef2] hover:bg-white/10"
+              }
               href="#"
               key={item}
             >
@@ -103,90 +112,156 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
             </a>
           ))}
         </nav>
-        <div className="sidebar-footer">
-          <div className="avatar">
+        <div className="ml-auto flex items-center gap-2 border-0 p-0 lg:mt-auto lg:ml-0 lg:border-t lg:border-white/15 lg:px-[7px] lg:pt-[17px]">
+          <div className="grid size-8 place-items-center rounded-full bg-[var(--color-cream-100)] text-[11px] font-bold text-[var(--color-wine-900)]">
             {data.user.name
               .split(" ")
               .map((part) => part[0])
               .slice(0, 2)
               .join("")}
           </div>
-          <div>
+          <div className="hidden lg:block">
             <strong>{data.user.name}</strong>
             <span>{roleName[data.user.role ?? "vehicle_owner"]}</span>
           </div>
-          <button className="logout-button" onClick={logout}>
+          <button
+            className="rounded-lg border border-white/30 bg-transparent px-2.5 py-2 text-[11px] font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:ml-auto"
+            onClick={logout}
+          >
             Log out <span>↗</span>
           </button>
         </div>
       </aside>
-      <main className="portal-main">
-        <header className="portal-header">
+      <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:p-[44px_55px]">
+        <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow">{data.area ?? "Personal account"}</p>
-            <h1>{data.title}</h1>
+            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+              {data.area ?? "Personal account"}
+            </p>
+            <h1 className="mt-2 font-serif text-3xl font-semibold tracking-[-0.055em] text-[var(--color-wine-900)] sm:text-[39px]">
+              {data.title}
+            </h1>
           </div>
-          <div className="secure-status">
-            <i /> Secure session
+          <div className="whitespace-nowrap rounded-full border border-[var(--color-border)] bg-white px-3 py-[9px] text-xs text-[#604255]">
+            <i className="mr-2 inline-block size-2 rounded-full bg-[var(--color-success)]" />{" "}
+            Secure session
           </div>
         </header>
-        <p className="page-description">
+        <p className="my-4 max-w-[600px] leading-relaxed text-[#765566] sm:mb-[35px]">
           {data.description ??
             "Your verified vehicles and recent account activity are ready to review."}
         </p>
-        <section className="metrics">
+        <section className="grid gap-3 md:grid-cols-3">
           {data.metrics.map((metric) => (
-            <article className="metric" key={metric.label}>
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-              {metric.change && <small>{metric.change}</small>}
+            <article
+              className="rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-[0_10px_25px_#601d4908]"
+              key={metric.label}
+            >
+              <span className="block text-xs text-[#765566]">
+                {metric.label}
+              </span>
+              <strong className="my-2.5 block text-[29px] tracking-[-0.05em] text-[var(--color-wine-900)]">
+                {metric.value}
+              </strong>
+              {metric.change && (
+                <small className="block text-xs text-[var(--color-success)]">
+                  {metric.change}
+                </small>
+              )}
             </article>
           ))}
         </section>
         {data.actions && (
-          <section className="workspace">
-            <div className="section-heading">
+          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-[#fffdf9] p-[18px] shadow-[0_10px_25px_#601d4908] sm:p-[26px]">
+            <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">Priority actions</p>
-                <h2>Continue your work</h2>
+                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+                  Priority actions
+                </p>
+                <h2 className="mt-2 font-serif text-[23px] font-semibold tracking-[-0.04em] text-[var(--color-wine-900)]">
+                  Continue your work
+                </h2>
               </div>
               <span>Today</span>
             </div>
-            <div className="action-grid">
+            <div className="grid gap-3 md:grid-cols-3">
               {data.actions.map((action, index) => (
                 <button
                   className={
-                    index === 0 ? "action-card featured" : "action-card"
+                    index === 0
+                      ? "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-wine-900)] bg-gradient-to-br from-[var(--color-wine-900)] to-[var(--color-rose-500)] p-[18px] text-left text-white"
+                      : "flex min-h-32 flex-col gap-4 rounded-[10px] border border-[var(--color-border)] bg-[#fff6f0] p-[18px] text-left text-[#54233f] hover:border-[var(--color-rose-500)]"
                   }
                   key={action}
                 >
-                  <span>0{index + 1}</span>
+                  <span
+                    className={
+                      index === 0
+                        ? "text-xs text-[var(--color-cream-100)]"
+                        : "text-xs text-[var(--color-rose-500)]"
+                    }
+                  >
+                    0{index + 1}
+                  </span>
                   <strong>{action}</strong>
-                  <em>→</em>
+                  <em
+                    className={
+                      index === 0
+                        ? "mt-auto not-italic text-[var(--color-cream-100)]"
+                        : "mt-auto not-italic text-[var(--color-rose-500)]"
+                    }
+                  >
+                    →
+                  </em>
                 </button>
               ))}
             </div>
           </section>
         )}
         {data.vehicles && (
-          <section className="workspace">
-            <div className="section-heading">
+          <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-[#fffdf9] p-[18px] shadow-[0_10px_25px_#601d4908] sm:p-[26px]">
+            <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">Verified records</p>
-                <h2>Linked vehicles</h2>
+                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+                  Verified records
+                </p>
+                <h2 className="mt-2 font-serif text-[23px] font-semibold tracking-[-0.04em] text-[var(--color-wine-900)]">
+                  Linked vehicles
+                </h2>
               </div>
-              <button className="text-button">Manage preferences</button>
+              <button className="text-[13px] font-semibold text-[var(--color-wine-900)] hover:underline">
+                Manage preferences
+              </button>
             </div>
-            <div className="vehicle-list">
+            <div className="grid gap-2.5">
               {data.vehicles.map((vehicle) => (
-                <article key={vehicle.id} className="vehicle-card">
-                  <div className="vehicle-icon">⌁</div>
-                  <div>
-                    <strong>{vehicle.registration}</strong>
-                    <p>{vehicle.make}</p>
+                <article
+                  key={vehicle.id}
+                  className="flex items-center gap-3 rounded-[10px] bg-[#fff6f0] p-[15px]"
+                >
+                  <div
+                    className="text-[22px] text-[var(--color-rose-500)]"
+                    aria-hidden="true"
+                  >
+                    ⌁
                   </div>
-                  <span>{vehicle.status}</span>
-                  <button aria-label={`View ${vehicle.registration}`}>→</button>
+                  <div>
+                    <strong className="text-sm tracking-[0.03em]">
+                      {vehicle.registration}
+                    </strong>
+                    <p className="m-0 mt-1 text-xs text-[#765566]">
+                      {vehicle.make}
+                    </p>
+                  </div>
+                  <span className="ml-auto text-xs text-[var(--color-success)]">
+                    {vehicle.status}
+                  </span>
+                  <button
+                    className="text-xl text-[var(--color-rose-500)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)]"
+                    aria-label={`View ${vehicle.registration}`}
+                  >
+                    →
+                  </button>
                 </article>
               ))}
             </div>
