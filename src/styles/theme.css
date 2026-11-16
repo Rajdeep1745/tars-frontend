@@ -19,9 +19,9 @@
   /* Typography */
   --font-sans: "Times New Roman", Times, serif;
   --font-display: "Times New Roman", Times, serif;
-  --font-size-kicker: 0.625rem;
-  --font-size-meta: 0.75rem;
-  --font-size-body: 0.875rem;
+  --font-size-kicker: 15px;
+  --font-size-meta: 15px;
+  --font-size-body: 15px;
   --font-size-title: clamp(2rem, 3vw, 2.625rem);
   --font-weight-regular: 400;
   --font-weight-semibold: 600;

@@ -29,7 +29,7 @@ export function StaffSignIn() {
     <form onSubmit={submit} className="mt-[30px] space-y-[18px]">
       <div>
         <label
-          className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]"
+          className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
           htmlFor="email"
         >
           Work email
@@ -46,7 +46,7 @@ export function StaffSignIn() {
       </div>
       <div>
         <label
-          className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]"
+          className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
           htmlFor="password"
         >
           Password
@@ -63,7 +63,7 @@ export function StaffSignIn() {
       </div>
       {error && (
         <p
-          className="-mt-1 text-[13px] text-[var(--color-danger)]"
+          className="-mt-1 text-[15px] text-[var(--color-danger)]"
           role="alert"
         >
           {error}
@@ -75,7 +75,7 @@ export function StaffSignIn() {
       >
         {loading ? "Signing in…" : "Sign in securely"}
       </button>
-      <p className="text-center text-xs leading-relaxed text-[var(--color-muted)]">
+      <p className="text-center text-[15px] leading-relaxed text-[var(--color-muted)]">
         Demo password: <code>Tars@2026</code>
       </p>
     </form>

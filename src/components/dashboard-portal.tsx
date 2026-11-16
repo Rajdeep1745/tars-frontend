@@ -94,7 +94,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           </span>
           <b>TARS</b>
         </a>
-        <p className="hidden mt-[45px] mb-[13px] text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-blush-300)] lg:block">
+        <p className="hidden mt-[45px] mb-[13px] text-[15px] font-bold uppercase tracking-[0.15em] text-[var(--color-blush-300)] lg:block">
           {kind === "owner" ? "Your account" : "Operations"}
         </p>
         <nav className="hidden gap-1 lg:grid">
@@ -102,8 +102,8 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
             <a
               className={
                 index === 0
-                  ? "rounded-lg bg-white/15 px-3 py-[11px] text-[13px] text-white"
-                  : "rounded-lg px-3 py-[11px] text-[13px] text-[#ffeef2] hover:bg-white/10"
+                  ? "rounded-lg bg-white/15 px-3 py-[11px] text-[15px] text-white"
+                  : "rounded-lg px-3 py-[11px] text-[15px] text-[#ffeef2] hover:bg-white/10"
               }
               href="#"
               key={item}
@@ -113,7 +113,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 border-0 p-0 lg:mt-auto lg:ml-0 lg:border-t lg:border-white/15 lg:px-[7px] lg:pt-[17px]">
-          <div className="grid size-8 place-items-center rounded-full bg-[var(--color-cream-100)] text-[11px] font-bold text-[var(--color-wine-900)]">
+          <div className="grid size-8 place-items-center rounded-full bg-[var(--color-cream-100)] text-[15px] font-bold text-[var(--color-wine-900)]">
             {data.user.name
               .split(" ")
               .map((part) => part[0])
@@ -125,7 +125,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
             <span>{roleName[data.user.role ?? "vehicle_owner"]}</span>
           </div>
           <button
-            className="rounded-lg border border-white/30 bg-transparent px-2.5 py-2 text-[11px] font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:ml-auto"
+            className="rounded-lg border border-white/30 bg-transparent px-2.5 py-2 text-[15px] font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:ml-auto"
             onClick={logout}
           >
             Log out <span>↗</span>
@@ -135,14 +135,14 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:p-[44px_55px]">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+            <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
               {data.area ?? "Personal account"}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-[-0.055em] text-[var(--color-wine-900)] sm:text-[39px]">
               {data.title}
             </h1>
           </div>
-          <div className="whitespace-nowrap rounded-full border border-[var(--color-border)] bg-white px-3 py-[9px] text-xs text-[#604255]">
+          <div className="whitespace-nowrap rounded-full border border-[var(--color-border)] bg-white px-3 py-[9px] text-[15px] text-[#604255]">
             <i className="mr-2 inline-block size-2 rounded-full bg-[var(--color-success)]" />{" "}
             Secure session
           </div>
@@ -157,14 +157,14 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
               className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff,#f4fbfb)] p-5 shadow-[0_10px_25px_#0b2d3f0d]"
               key={metric.label}
             >
-              <span className="block text-xs text-[#765566]">
+              <span className="block text-[15px] text-[#765566]">
                 {metric.label}
               </span>
               <strong className="my-2.5 block text-[29px] tracking-[-0.05em] text-[var(--color-wine-900)]">
                 {metric.value}
               </strong>
               {metric.change && (
-                <small className="block text-xs text-[var(--color-success)]">
+                <small className="block text-[15px] text-[var(--color-success)]">
                   {metric.change}
                 </small>
               )}
@@ -175,7 +175,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-white p-[18px] shadow-[0_10px_25px_#0b2d3f0d] sm:p-[26px]">
             <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+                <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
                   Priority actions
                 </p>
                 <h2 className="mt-2 text-[23px] font-bold tracking-[-0.04em] text-[var(--color-wine-900)]">
@@ -197,8 +197,8 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
                   <span
                     className={
                       index === 0
-                        ? "text-xs text-[var(--color-cream-100)]"
-                        : "text-xs text-[var(--color-rose-500)]"
+                        ? "text-[15px] text-[var(--color-cream-100)]"
+                        : "text-[15px] text-[var(--color-rose-500)]"
                     }
                   >
                     0{index + 1}
@@ -222,14 +222,14 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
           <section className="mt-9 rounded-[14px] border border-[var(--color-border)] bg-white p-[18px] shadow-[0_10px_25px_#0b2d3f0d] sm:p-[26px]">
             <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+                <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
                   Verified records
                 </p>
                 <h2 className="mt-2 text-[23px] font-bold tracking-[-0.04em] text-[var(--color-wine-900)]">
                   Linked vehicles
                 </h2>
               </div>
-              <button className="text-[13px] font-semibold text-[var(--color-wine-900)] hover:underline">
+              <button className="text-[15px] font-semibold text-[var(--color-wine-900)] hover:underline">
                 Manage preferences
               </button>
             </div>
@@ -246,14 +246,14 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
                     ⌁
                   </div>
                   <div>
-                    <strong className="text-sm tracking-[0.03em]">
+                    <strong className="text-[15px] tracking-[0.03em]">
                       {vehicle.registration}
                     </strong>
-                    <p className="m-0 mt-1 text-xs text-[#765566]">
+                    <p className="m-0 mt-1 text-[15px] text-[#765566]">
                       {vehicle.make}
                     </p>
                   </div>
-                  <span className="ml-auto text-xs text-[var(--color-success)]">
+                  <span className="ml-auto text-[15px] text-[var(--color-success)]">
                     {vehicle.status}
                   </span>
                   <button

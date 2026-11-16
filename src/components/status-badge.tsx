@@ -12,7 +12,7 @@ const toneClasses = {
 export function StatusBadge({ label, tone = "indigo" }: StatusBadgeProps) {
   return (
     <span
-      className={`rounded-full border px-3 py-1 text-xs font-medium ${toneClasses[tone]}`}
+      className={`rounded-full border px-3 py-1 text-[15px] font-medium ${toneClasses[tone]}`}
     >
       {label}
     </span>

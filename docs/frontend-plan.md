@@ -4,7 +4,7 @@
 
 TARS (Traffic Administration and Regulation System) is a role-based traffic enforcement platform. The frontend must make field enforcement fast for officers, operational oversight clear for managers, administration traceable, and vehicle-owner self-service simple on mobile.
 
-The web app is built with Next.js App Router, TypeScript and Tailwind CSS. It consumes the Express API under `/api/v1`; it does not make authorization decisions itself. The API remains the source of truth for session validity, role permissions, area jurisdiction, payments and historical records.
+The web app is built with Next.js App Router, TypeScript and Tailwind CSS. It consumes the Express API under `/api`; it does not make authorization decisions itself. The API remains the source of truth for session validity, role permissions, area jurisdiction, payments and historical records.
 
 ### Roles
 

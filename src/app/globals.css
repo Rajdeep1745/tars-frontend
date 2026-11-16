@@ -16,6 +16,8 @@
     background: var(--color-cream-50);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
   }
   ::selection {
     background: var(--color-blush-300);

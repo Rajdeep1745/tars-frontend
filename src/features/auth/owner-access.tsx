@@ -59,11 +59,14 @@ export function OwnerAccess() {
   if (stage === "otp")
     return (
       <form onSubmit={verify} className="mt-[30px] space-y-[18px]">
-        <p className="text-center text-xs leading-relaxed text-[var(--color-muted)]">
+        <p className="text-center text-[15px] leading-relaxed text-[var(--color-muted)]">
           Enter the six-digit code sent to your mobile number.
         </p>
         <div>
-          <label className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]" htmlFor="otp">
+          <label
+            className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
+            htmlFor="otp"
+          >
             One-time password
           </label>
           <input
@@ -79,20 +82,23 @@ export function OwnerAccess() {
           />
         </div>
         {demoCode && (
-          <p className="rounded-md bg-[var(--color-cream-100)]/50 p-2 text-center text-xs text-[var(--color-wine-900)]">
+          <p className="rounded-md bg-[var(--color-cream-100)]/50 p-2 text-center text-[15px] text-[var(--color-wine-900)]">
             Development code: <strong>{demoCode}</strong>
           </p>
         )}
         {error && (
-          <p className="text-[13px] text-[var(--color-danger)]" role="alert">
+          <p className="text-[15px] text-[var(--color-danger)]" role="alert">
             {error}
           </p>
         )}
-        <button className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2" disabled={loading}>
+        <button
+          className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
+          disabled={loading}
+        >
           {loading ? "Verifying…" : "Verify and continue"}
         </button>
         <button
-          className="w-full py-3 text-[13px] text-[var(--color-wine-900)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)]"
+          className="w-full py-3 text-[15px] text-[var(--color-wine-900)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)]"
           type="button"
           onClick={() => setStage("identity")}
         >
@@ -103,7 +109,10 @@ export function OwnerAccess() {
   return (
     <form onSubmit={start} className="mt-[30px] space-y-[18px]">
       <div>
-        <label className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]" htmlFor="mobile">
+        <label
+          className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
+          htmlFor="mobile"
+        >
           Mobile number
         </label>
         <input
@@ -117,7 +126,10 @@ export function OwnerAccess() {
         />
       </div>
       <div>
-        <label className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]" htmlFor="licence">
+        <label
+          className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
+          htmlFor="licence"
+        >
           Driving licence number
         </label>
         <input
@@ -129,14 +141,17 @@ export function OwnerAccess() {
         />
       </div>
       {error && (
-        <p className="text-[13px] text-[var(--color-danger)]" role="alert">
+        <p className="text-[15px] text-[var(--color-danger)]" role="alert">
           {error}
         </p>
       )}
-      <button className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2" disabled={loading}>
+      <button
+        className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
+        disabled={loading}
+      >
         {loading ? "Checking details…" : "Continue to verification"}
       </button>
-      <p className="text-center text-xs leading-relaxed text-[var(--color-muted)]">
+      <p className="text-center text-[15px] leading-relaxed text-[var(--color-muted)]">
         We use both verified details together to protect your vehicle records.
       </p>
     </form>

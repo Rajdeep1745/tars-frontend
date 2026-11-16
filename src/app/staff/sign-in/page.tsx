@@ -15,7 +15,7 @@ export default function StaffSignInPage() {
           <b>TARS</b>
         </Link>
         <div className="max-w-[500px]">
-          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-cream-100)]">
+          <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-cream-100)]">
             Operational access
           </p>
           <h1 className="my-4 text-[clamp(40px,4.4vw,65px)] font-bold leading-[1.03] tracking-[-0.065em]">
@@ -26,7 +26,7 @@ export default function StaffSignInPage() {
             operations teams.
           </p>
         </div>
-        <div className="hidden text-[13px] text-[var(--color-cream-100)] sm:block">
+        <div className="hidden text-[15px] text-[var(--color-cream-100)] sm:block">
           <span className="mr-2 inline-grid size-[21px] place-items-center rounded-full bg-emerald-300/15 text-emerald-200">
             ✓
           </span>{" "}
@@ -35,7 +35,7 @@ export default function StaffSignInPage() {
       </section>
       <section className="grid place-items-center p-[25px] sm:p-[35px]">
         <div className="w-full max-w-[390px]">
-          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
+          <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
             Staff portal
           </p>
           <h2 className="mb-1 mt-2 text-[35px] font-bold tracking-[-0.05em] text-[var(--color-wine-900)]">
@@ -45,7 +45,7 @@ export default function StaffSignInPage() {
             Sign in with your authorised TARS account.
           </p>
           <StaffSignIn />
-          <p className="mt-6 text-center text-[13px] text-[#765566]">
+          <p className="mt-6 text-center text-[15px] text-[#765566]">
             Looking for your vehicle records?{" "}
             <Link
               className="font-semibold text-[var(--color-wine-900)] hover:underline"
