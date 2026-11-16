@@ -9,7 +9,6 @@ export function OwnerAccess() {
   const [stage, setStage] = useState<Stage>("identity");
   const [mobile, setMobile] = useState("9876543210");
   const [licenceNumber, setLicence] = useState("KA01 20210001234");
-  const [vehicleRegistration, setVehicleRegistration] = useState("KA01AB1234");
   const [challengeId, setChallengeId] = useState("");
   const [otp, setOtp] = useState("");
   const [demoCode, setDemoCode] = useState("");
@@ -22,7 +21,7 @@ export function OwnerAccess() {
     try {
       const result = await api<{ challengeId: string; demoCode?: string }>(
         "/auth/owner/start",
-        { method: "POST", body: JSON.stringify({ mobile, licenceNumber, vehicleRegistration }) },
+        { method: "POST", body: JSON.stringify({ mobile, licenceNumber }) },
       );
       setChallengeId(result.challengeId);
       setDemoCode(result.demoCode ?? "");
@@ -126,18 +125,6 @@ export function OwnerAccess() {
           id="licence"
           value={licenceNumber}
           onChange={(e) => setLicence(e.target.value)}
-          required
-        />
-      </div>
-      <div>
-        <label className="mb-2 block text-[13px] font-bold text-[var(--color-ink)]" htmlFor="vehicle-registration">
-          Vehicle registration number
-        </label>
-        <input
-          className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
-          id="vehicle-registration"
-          value={vehicleRegistration}
-          onChange={(e) => setVehicleRegistration(e.target.value.toUpperCase())}
           required
         />
       </div>

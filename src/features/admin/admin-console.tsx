@@ -287,7 +287,7 @@ export function AdminConsole() {
             managers={managers}
             areas={areas}
             onCreate={(value) =>
-              post("/admin/area-managers", value, "Area manager account created. Assign a jurisdiction before the manager can sign in.")
+              post("/admin/area-managers", value, "Area manager account created and assigned. They can sign in immediately using the Staff portal.")
             }
             onAssign={(value) =>
               post(
