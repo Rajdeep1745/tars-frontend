@@ -1,4 +1,4 @@
-import { DashboardPortal } from "@/components/dashboard-portal";
+import { OfficerWorkspace } from "@/features/officer/officer-workspace";
 export default function OfficerPage() {
-  return <DashboardPortal kind="staff" />;
+  return <OfficerWorkspace />;
 }

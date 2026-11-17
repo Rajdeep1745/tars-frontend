@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, API_URL } from "@/lib/api";
 
 type Officer = {
   id: string;
@@ -12,7 +12,13 @@ type Officer = {
   isActive: boolean;
   area: string;
 };
-type Appeal = { id: string; reference: string; reason: string; status: string };
+type Appeal = {
+  id: string;
+  reference: string;
+  reason: string;
+  status: string;
+  evidence: { id: string; name: string; type: string; size: number }[];
+};
 type Overview = {
   manager: { name: string; area: string };
   metrics: { label: string; value: string }[];
@@ -108,7 +114,10 @@ export function ManagerWorkspace() {
   }
   async function createOfficer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    // React may clear currentTarget after the asynchronous API request resolves.
+    // Retain the form element so a successful create cannot be reported as a UI error.
+    const form = e.currentTarget;
+    const f = new FormData(form);
     try {
       await api("/manager/officers", {
         method: "POST",
@@ -116,10 +125,10 @@ export function ManagerWorkspace() {
           name: f.get("name"),
           email: f.get("email"),
           password: f.get("password"),
-          areaId: "area-001",
         }),
       });
-      e.currentTarget.reset();
+      form.reset();
+      setError("");
       setNotice("Officer account created and assigned to your jurisdiction.");
       void load();
     } catch (cause) {
@@ -306,6 +315,27 @@ export function ManagerWorkspace() {
                   <p className="mt-2 text-[15px] text-[var(--color-muted)]">
                     {item.reason}
                   </p>
+                  {item.evidence.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-[15px] font-bold text-[var(--color-ink)]">
+                        Submitted evidence
+                      </p>
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {item.evidence.map((file) => (
+                          <li key={file.id}>
+                            <a
+                              href={`${API_URL}/manager/appeals/${item.id}/evidence/${file.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-border)] px-3 text-[15px] font-semibold text-[var(--color-rose-700)] underline hover:bg-[var(--color-cream-50)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
+                            >
+                              View {file.name}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-start gap-2">
                   <select
@@ -386,7 +416,7 @@ export function ManagerWorkspace() {
   );
   return (
     <div className="min-h-dvh bg-[radial-gradient(circle_at_85%_10%,#b9e4e84d_0%,transparent_25%),var(--color-cream-50)] lg:flex">
-      <aside className="flex w-full items-center bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:min-h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:p-[25px_16px]">
+      <aside className="flex w-full items-center bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:overflow-hidden lg:p-[25px_16px]">
         <Link
           href="/"
           className="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[.08em]"
@@ -434,7 +464,7 @@ export function ManagerWorkspace() {
           </button>
         </div>
       </aside>
-      <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:p-[44px_55px]">
+      <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
         <header className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-wine-900)]">
