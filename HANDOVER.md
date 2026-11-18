@@ -4,19 +4,19 @@
 
 This document reflects the current source tree as inspected on 18 November 2026.
 
-- Frontend: `D:\Desktop\Web Development\TARS\tars-frontend`
-- Backend: `D:\Desktop\Web Development\TARS\tars-backend`
+- Frontend repository: `tars-frontend` (this document's repository)
+- Backend repository: sibling `tars-backend`
 - Active API base: `/api` (not `/api/v1`)
 
-Verified facts are marked as such; unconfirmed work is called out explicitly. Never put credentials, connection strings, API keys, tokens, OTPs, or other secrets in this document or source control.
+Unconfirmed work is called out explicitly. Do not put credentials, connection strings, API keys, tokens, OTPs, or other secrets in this document or source control.
 
 ## Runtime and commands
 
-| Area | Stack | Entry points |
-| --- | --- | --- |
-| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 3 | `src/app`, `src/features`, `src/lib/api.ts` |
-| Backend | Node.js, Express 5, Zod, `pg`, Vitest | `src/index.js`, `src/app.js`, `src/modules` |
-| Database | PostgreSQL and `pgcrypto` | `db/migrations`, `db/seeds`, `db/pgadmin-setup.sql` |
+| Area     | Stack                                            | Entry points                                        |
+| -------- | ------------------------------------------------ | --------------------------------------------------- |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 3 | `src/app`, `src/features`, `src/lib/api.ts`         |
+| Backend  | Node.js, Express 5, Zod, `pg`, Vitest            | `src/index.js`, `src/app.js`, `src/modules`         |
+| Database | PostgreSQL and `pgcrypto`                        | `db/migrations`, `db/seeds`, `db/pgadmin-setup.sql` |
 
 Backend scripts:
 
@@ -87,43 +87,45 @@ All paths are relative to `/api`.
 
 ### Infrastructure
 
-| Method | Path | Notes |
-| --- | --- | --- |
-| GET | `/health` | API health response |
-| OPTIONS | Any route | CORS preflight |
-| POST | `/webhooks/payments` | Requires payment callback signature |
+| Method  | Path                 | Notes                               |
+| ------- | -------------------- | ----------------------------------- |
+| GET     | `/health`            | API health response                 |
+| OPTIONS | Any route            | CORS preflight                      |
+| POST    | `/webhooks/payments` | Requires payment callback signature |
 
 ### Administrator (`system_admin`)
 
 Router: `src/modules/administration/administration.routes.js`; repository: `administration.repository.js`.
 
-| Method | Path |
-| --- | --- |
-| GET | `/admin/overview` |
-| GET, POST | `/admin/violation-types` | Includes the required fine amount and effective date |
-| PATCH | `/admin/violation-types/:id` | Updates violation details, fine fields, or active status |
-| GET | `/admin/areas` |
-| GET, POST | `/admin/area-managers` |
-| POST | `/admin/area-manager-assignments` |
-| DELETE | `/admin/area-managers/:id` |
-| GET | `/admin/audit-logs` |
+| Method    | Path                              | Notes                                                    |
+| --------- | --------------------------------- | -------------------------------------------------------- |
+| GET       | `/admin/overview`                 | Overview metrics and recent audit activity               |
+| GET, POST | `/admin/violation-types`          | Includes the required fine amount and effective date     |
+| PATCH     | `/admin/violation-types/:id`      | Updates violation details, fine fields, or active status |
+| GET       | `/admin/areas`                    | Area list                                                |
+| GET, POST | `/admin/area-managers`            | Manager list and provisioning                            |
+| POST      | `/admin/area-manager-assignments` | Manager jurisdiction assignment                          |
+| DELETE    | `/admin/area-managers/:id`        | Deactivates a manager account                            |
+| GET       | `/admin/audit-logs`               | Audit trail                                              |
 
 Only the system administrator provisions area managers. `POST /admin/area-managers` uses a transaction to create the account, role, and jurisdiction assignment. Do not add public manager registration.
+
+`GET /admin/overview` returns cards in this order: active violation types, scheduled violation types, active area managers, and deactivated violation types. Active means `is_active=true` with `fine_effective_from <= CURRENT_DATE`; scheduled means `is_active=true` with a later effective date; deactivated means `is_active=false`, regardless of date. The audit event count is no longer an overview card, but recent audit activity and the audit trail remain available. `GET /admin/violation-types` includes `effectiveFrom`; the admin table displays that date in its own **Active from** column for every type, including scheduled types.
 
 ### Area manager (`area_manager`)
 
 Router: `src/modules/manager/manager.routes.js`; repository: `manager.repository.js`.
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| GET | `/manager/overview` | Metrics and recent activity for active area |
-| GET, POST | `/manager/officers` | Query/list and provision scoped officers |
-| PATCH | `/manager/officers/:id` | Update scoped officer |
-| GET, POST | `/manager/assignments` | List/create officer assignments |
-| GET | `/manager/reports` | Optional `paymentStatus` filter |
-| GET | `/manager/appeals` | Appeals in assigned area |
-| GET | `/manager/appeals/:appealId/evidence/:evidenceId` | Jurisdiction-scoped inline evidence view |
-| PATCH | `/manager/appeals/:id/status` | Status + required decision note |
+| Method    | Path                                              | Behavior                                    |
+| --------- | ------------------------------------------------- | ------------------------------------------- |
+| GET       | `/manager/overview`                               | Metrics and recent activity for active area |
+| GET, POST | `/manager/officers`                               | Query/list and provision scoped officers    |
+| PATCH     | `/manager/officers/:id`                           | Update scoped officer                       |
+| GET, POST | `/manager/assignments`                            | List/create officer assignments             |
+| GET       | `/manager/reports`                                | Optional `paymentStatus` filter             |
+| GET       | `/manager/appeals`                                | Appeals in assigned area                    |
+| GET       | `/manager/appeals/:appealId/evidence/:evidenceId` | Jurisdiction-scoped inline evidence view    |
+| PATCH     | `/manager/appeals/:id/status`                     | Status + required decision note             |
 
 `manager.routes.js#requireScope` calls `manager.repository.js#findScope` before every manager operation. Managers can only list, update, report on, and retrieve evidence for their assigned area. `assignOfficer` refuses to move an officer with an active assignment in another area. A manager cannot access administrator or owner routes through the server-side role middleware.
 
@@ -135,14 +137,14 @@ Officer provisioning is area-derived: `POST /manager/officers` accepts only name
 
 Router: `src/modules/officer/officer.routes.js`; repository: `officer.repository.js`.
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| GET | `/officer/overview` | Area-scoped field metrics and recent issued records |
-| GET | `/officer/violations` | Active violation types with the currently effective fine |
-| GET | `/officer/vehicles?registration=` | Normalized registration lookup, documents, and pending challan count |
-| POST | `/officer/vehicles/:id/verifications` | Persists document-verification outcomes and audit entry |
-| POST | `/officer/challans` | Transactionally issues an e-challan, snapshots configured fines, records evidence/audit data, and notifies the linked owner |
-| GET | `/officer/challans?q=` | Officer's own issued challans with current payment status |
+| Method | Path                                  | Behavior                                                                                                                    |
+| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/officer/overview`                   | Area-scoped field metrics and recent issued records                                                                         |
+| GET    | `/officer/violations`                 | Active violation types with the currently effective fine                                                                    |
+| GET    | `/officer/vehicles?registration=`     | Normalized registration lookup, documents, and pending challan count                                                        |
+| POST   | `/officer/vehicles/:id/verifications` | Persists document-verification outcomes and audit entry                                                                     |
+| POST   | `/officer/challans`                   | Transactionally issues an e-challan, snapshots configured fines, records evidence/audit data, and notifies the linked owner |
+| GET    | `/officer/challans?q=`                | Officer's own issued challans with current payment status                                                                   |
 
 Every officer endpoint requires an active `officer_area_assignments` record. Challan creation accepts one to ten distinct active violation IDs and up to five base64 PDF, PNG, or JPEG evidence files (15 MB each). Fine totals are calculated server-side; neither the browser nor the officer submits an amount.
 
@@ -150,21 +152,21 @@ Every officer endpoint requires an active `officer_area_assignments` record. Cha
 
 Router: `src/modules/owner/owner.routes.js`; repository: `owner.repository.js`.
 
-| Method | Path |
-| --- | --- |
-| GET | `/dashboard` |
-| GET | `/vehicles` |
-| GET | `/profile` |
-| GET | `/challans` | Optional `paymentStatus=pending|paid` filter |
-| GET | `/challans/:id` |
-| GET | `/vehicles/:id/history` |
-| POST | `/challans/:id/payment-intents` |
-| GET | `/payments` |
-| GET | `/payments/:id` |
-| GET, POST | `/appeals` | POST accepts up to five PDF, PNG, or video evidence files (15 MB each, base64 JSON) |
-| GET | `/notifications` |
-| PATCH | `/notifications/:id/read` |
-| POST | `/notifications/read-all` |
+| Method    | Path                            | Notes                                                                      |
+| --------- | ------------------------------- | -------------------------------------------------------------------------- |
+| GET       | `/dashboard`                    | Owner metrics and linked vehicles                                          |
+| GET       | `/vehicles`                     | Linked vehicles                                                            |
+| GET       | `/profile`                      | Owner profile                                                              |
+| GET       | `/challans`                     | Optional `paymentStatus=pending` or `paymentStatus=paid` filter            |
+| GET       | `/challans/:id`                 | Challan detail                                                             |
+| GET       | `/vehicles/:id/history`         | Vehicle history                                                            |
+| POST      | `/challans/:id/payment-intents` | Start a payment intent                                                     |
+| GET       | `/payments`                     | Payment history                                                            |
+| GET       | `/payments/:id`                 | Payment detail                                                             |
+| GET, POST | `/appeals`                      | POST accepts up to five PDF, PNG, or video files (15 MB each, base64 JSON) |
+| GET       | `/notifications`                | Owner notifications                                                        |
+| PATCH     | `/notifications/:id/read`       | Mark a notification read                                                   |
+| POST      | `/notifications/read-all`       | Mark all notifications read                                                |
 
 The current owner handlers call the PostgreSQL repository. Payment starts are persisted intents; final payment state comes through the callback endpoint. Owner appeals and manager decisions read/write the same persisted data. An owner can submit only one appeal per challan. This includes rejected appeals: the challan remains pending until paid, but it cannot be appealed again.
 
@@ -199,16 +201,16 @@ Development/setup files:
 
 ### Routes
 
-| Route | Page |
-| --- | --- |
-| `/` | `src/app/page.tsx` |
-| `/staff/sign-in` | `src/app/staff/sign-in/page.tsx` |
-| `/admin` | `src/app/admin/page.tsx` |
-| `/manager` | `src/app/manager/page.tsx` |
-| `/officer` | `src/app/officer/page.tsx` |
-| `/owner/sign-in` | `src/app/owner/sign-in/page.tsx` |
-| `/owner`, `/owner/vehicles`, `/owner/challans`, `/owner/payments` | Owner workspace pages |
-| `/owner/history`, `/owner/appeals`, `/owner/notifications`, `/owner/profile` | Owner workspace pages |
+| Route                                                                        | Page                             |
+| ---------------------------------------------------------------------------- | -------------------------------- |
+| `/`                                                                          | `src/app/page.tsx`               |
+| `/staff/sign-in`                                                             | `src/app/staff/sign-in/page.tsx` |
+| `/admin`                                                                     | `src/app/admin/page.tsx`         |
+| `/manager`                                                                   | `src/app/manager/page.tsx`       |
+| `/officer`                                                                   | `src/app/officer/page.tsx`       |
+| `/owner/sign-in`                                                             | `src/app/owner/sign-in/page.tsx` |
+| `/owner`, `/owner/vehicles`, `/owner/challans`, `/owner/payments`            | Owner workspace pages            |
+| `/owner/history`, `/owner/appeals`, `/owner/notifications`, `/owner/profile` | Owner workspace pages            |
 
 ### Feature components
 
@@ -223,7 +225,9 @@ The owner sign-in page intentionally uses the staff sign-in’s two-panel struct
 
 ### Sidebar and challan UI
 
-Owner, manager, and officer desktop sidebars are fixed to the viewport in their workspace components (`lg:fixed`, `lg:h-dvh`, hidden sidebar vertical overflow). Main content is offset by `lg:ml-[245px]` for manager/officer and `lg:ml-64` for owner. Logout is anchored at the bottom of each sidebar. Preserve this model rather than making desktop sidebars scroll.
+All four role workspaces place the account section at the bottom of the sidebar and the full-width logout button beneath it. Admin, owner, manager, and officer desktop sidebars are fixed to the viewport in their workspace components, with hidden sidebar vertical overflow. Main content is offset by `260px` for admin, `lg:ml-[245px]` for manager/officer, and `lg:ml-64` for owner. The decorative **Secure session** pill has been removed from the workspaces. Admin and manager overview screens each have a visible **Overview** page title.
+
+The owner **Selected vehicle** control appears only on My Challans, Violation History, and My Appeals. The choice filters the challan lists and the eligible challan choices in the appeal form; existing appeal history remains visible for all linked vehicles. Dashboard, My Vehicles, Payment History, Notifications, and My Profile have no selector. The sidebar owner name comes from `GET /auth/session`; the full `GET /profile` data is fetched only on My Profile. Appeal status badges center their text and do not stretch to the height of the appeal card heading.
 
 `owner-workspace.tsx#Records` renders responsive challan cards with challan number, vehicle, date/time, venue, violation details, amount, status, and payment button. Cards use a two-column grid from the `md` breakpoint. My Challans requests `paymentStatus=pending`, while Violation History requests `paymentStatus=paid`; approved-appeal challans are excluded by the repository from both.
 
@@ -237,7 +241,7 @@ The My Appeals form includes an accessible Upload evidence control. It accepts u
 cd tars-backend && npm test
 ```
 
-Result: 8 files and 25 tests passed.
+Result: 11 files and 33 tests passed after the administration overview regression test was added. The test covers the effective, scheduled, and deactivated count predicates and the overview card mapping. Re-run before shipping any later changes.
 
 Current tests are under `tars-backend/tests`:
 
@@ -249,14 +253,19 @@ Current tests are under `tars-backend/tests`:
 - `jurisdiction-and-owner-workflows.test.mjs`
 - `officer.repository.test.mjs`
 - `officer.routes.test.mjs`
+- `administration-violations.test.mjs`
+- `administration-overview.test.mjs`
+- `violation-category-removal.test.mjs`
 
 ### Recent frontend validation
 
 ```text
-cd tars-frontend && npx next typegen && npm run typecheck
+cd tars-frontend && npm run typecheck
+cd tars-frontend && npm run build
+cd tars-frontend && npx prettier --check src/features/admin/admin-console.tsx src/features/manager/manager-workspace.tsx src/features/officer/officer-workspace.tsx src/features/owner/owner-workspace.tsx
 ```
 
-Result: `npm run typecheck` passed after the manager create-officer client fix. A production build compiled and generated all static pages; if a local Next development server is running, stop it before rerunning `npm run build` because it can lock `.next` on Windows.
+Result: typecheck, production build, and Prettier check passed for the recent workspace changes. The manager overview and owner My Vehicles, Dashboard, and My Appeals pages were inspected in the browser. The manager title, bottom account/logout stack, absence or presence of the vehicle selector, and centered appeal status badge were observed. There is no frontend component test framework configured. Do not run `npm run build` against the same `.next` directory while `next dev` is running: this disrupted the local development page during verification. The dev server was restarted and the page loaded again.
 
 ### Local API/database checks
 

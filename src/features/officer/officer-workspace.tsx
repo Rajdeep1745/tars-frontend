@@ -665,7 +665,7 @@ export function OfficerWorkspace() {
   );
   return (
     <div className="min-h-dvh bg-[radial-gradient(circle_at_85%_10%,#b9e4e84d_0%,transparent_25%),var(--color-cream-50)] lg:flex">
-      <aside className="flex w-full items-center bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:h-dvh lg:w-[245px] lg:flex-col lg:items-stretch lg:overflow-hidden lg:p-[25px_16px]">
+      <aside className="flex w-full flex-col bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:h-dvh lg:w-[245px] lg:overflow-hidden lg:p-[25px_16px]">
         <Link
           href="/"
           className="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[.08em]"
@@ -689,7 +689,7 @@ export function OfficerWorkspace() {
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2 lg:mt-auto lg:ml-0 lg:border-t lg:border-white/15 lg:pt-4">
+        <div className="mt-4 flex items-center gap-2 border-t border-white/15 pt-4 lg:mt-auto">
           <div className="grid size-8 place-items-center rounded-full bg-[var(--color-cream-100)] text-[15px] font-bold text-[var(--color-wine-900)]">
             {overview?.officer.name
               .split(" ")
@@ -697,28 +697,23 @@ export function OfficerWorkspace() {
               .slice(0, 2)
               .join("") ?? "PO"}
           </div>
-          <div className="hidden lg:block">
+          <div className="min-w-0">
             <strong className="block text-[15px]">
               {overview?.officer.name ?? "Police Officer"}
             </strong>
-            <span className="text-[13px] text-[var(--color-cream-100)]">
+            <span className="text-[15px] text-[var(--color-cream-100)]">
               {overview?.officer.area ?? "Authorised area"}
             </span>
           </div>
-          <button
-            onClick={logout}
-            className="ml-auto min-h-10 rounded-lg border border-white/30 px-2.5 text-[15px] font-bold hover:bg-white/10"
-          >
-            Log out
-          </button>
         </div>
+        <button
+          onClick={logout}
+          className="mt-3 min-h-11 w-full rounded-lg border border-white/30 px-3 text-[15px] font-bold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Log out
+        </button>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
-        <header className="flex justify-end">
-          <span className="rounded-full border border-[var(--color-border)] bg-white px-3 py-2 text-[15px] text-[var(--color-muted)]">
-            Secure session
-          </span>
-        </header>
         {error && (
           <p
             role="alert"

@@ -65,8 +65,8 @@ function formatDate(value: string) {
 const adminShellClass = `min-h-dvh bg-[var(--color-cream-50)] text-[var(--color-ink)]
   [&_.admin-sidebar]:fixed [&_.admin-sidebar]:inset-y-0 [&_.admin-sidebar]:left-0 [&_.admin-sidebar]:z-10 [&_.admin-sidebar]:flex [&_.admin-sidebar]:w-[260px] [&_.admin-sidebar]:flex-col [&_.admin-sidebar]:overflow-hidden [&_.admin-sidebar]:bg-[linear-gradient(180deg,var(--color-wine-950)_0%,var(--color-wine-900)_42%,var(--color-rose-700)_75%,var(--color-rose-500)_100%)] [&_.admin-sidebar]:p-[27px_17px_20px] [&_.admin-sidebar]:text-white
   [&_.admin-brand]:flex [&_.admin-brand]:items-center [&_.admin-brand]:gap-2 [&_.admin-brand]:px-2 [&_.admin-brand]:font-sans [&_.admin-brand]:font-bold [&_.admin-brand]:tracking-[0.1em] [&_.admin-brand_span]:grid [&_.admin-brand_span]:size-[30px] [&_.admin-brand_span]:place-items-center [&_.admin-brand_span]:rounded-lg [&_.admin-brand_span]:bg-[var(--color-cream-100)] [&_.admin-brand_span]:text-[var(--color-wine-900)]
-  [&_.admin-user]:my-7 [&_.admin-user]:mx-[7px] [&_.admin-user]:flex [&_.admin-user]:items-center [&_.admin-user]:gap-2.5 [&_.admin-user]:border-b [&_.admin-user]:border-white/20 [&_.admin-user]:pb-5 [&_.admin-user]:pt-4 [&_.admin-user]:font-sans [&_.admin-avatar]:grid [&_.admin-avatar]:size-[37px] [&_.admin-avatar]:place-items-center [&_.admin-avatar]:rounded-full [&_.admin-avatar]:bg-[var(--color-cream-100)] [&_.admin-avatar]:text-[15px] [&_.admin-avatar]:font-extrabold [&_.admin-avatar]:text-[var(--color-wine-900)] [&_.admin-user_strong]:block [&_.admin-user_strong]:text-[15px] [&_.admin-user_small]:mt-1 [&_.admin-user_small]:block [&_.admin-user_small]:text-[15px] [&_.admin-user_small]:text-[#ffdde8]
-  [&_.admin-sidebar_nav]:grid [&_.admin-sidebar_nav]:gap-1 [&_.admin-nav]:rounded-lg [&_.admin-nav]:px-[13px] [&_.admin-nav]:py-3 [&_.admin-nav]:text-left [&_.admin-nav]:text-[15px] [&_.admin-nav]:font-semibold [&_.admin-nav]:text-[#ffeef3] [&_.admin-nav:hover]:bg-white/10 [&_.admin-nav.active]:bg-white/15 [&_.admin-nav.active]:text-white [&_.admin-nav.active]:shadow-[inset_3px_0_0_var(--color-cream-100)] [&_.admin-logout]:mt-auto [&_.admin-logout]:rounded-lg [&_.admin-logout]:border [&_.admin-logout]:border-white/40 [&_.admin-logout]:bg-[var(--color-danger)] [&_.admin-logout]:px-[13px] [&_.admin-logout]:py-[11px] [&_.admin-logout]:text-left [&_.admin-logout]:text-[15px] [&_.admin-logout]:font-bold [&_.admin-logout]:text-white [&_.admin-logout:hover]:bg-[#8f1b13]
+  [&_.admin-user]:mt-auto [&_.admin-user]:mx-[7px] [&_.admin-user]:flex [&_.admin-user]:items-center [&_.admin-user]:gap-2.5 [&_.admin-user]:border-t [&_.admin-user]:border-white/20 [&_.admin-user]:pb-0 [&_.admin-user]:pt-4 [&_.admin-user]:font-sans [&_.admin-avatar]:grid [&_.admin-avatar]:size-[37px] [&_.admin-avatar]:place-items-center [&_.admin-avatar]:rounded-full [&_.admin-avatar]:bg-[var(--color-cream-100)] [&_.admin-avatar]:text-[15px] [&_.admin-avatar]:font-extrabold [&_.admin-avatar]:text-[var(--color-wine-900)] [&_.admin-user_strong]:block [&_.admin-user_strong]:text-[15px] [&_.admin-user_small]:mt-1 [&_.admin-user_small]:block [&_.admin-user_small]:text-[15px] [&_.admin-user_small]:text-[#ffdde8]
+  [&_.admin-sidebar_nav]:grid [&_.admin-sidebar_nav]:gap-1 [&_.admin-nav]:rounded-lg [&_.admin-nav]:px-[13px] [&_.admin-nav]:py-3 [&_.admin-nav]:text-left [&_.admin-nav]:text-[15px] [&_.admin-nav]:font-semibold [&_.admin-nav]:text-[#ffeef3] [&_.admin-nav:hover]:bg-white/10 [&_.admin-nav.active]:bg-white/15 [&_.admin-nav.active]:text-white [&_.admin-nav.active]:shadow-[inset_3px_0_0_var(--color-cream-100)] [&_.admin-logout]:mt-3 [&_.admin-logout]:rounded-lg [&_.admin-logout]:border [&_.admin-logout]:border-white/40 [&_.admin-logout]:bg-[var(--color-danger)] [&_.admin-logout]:px-[13px] [&_.admin-logout]:py-[11px] [&_.admin-logout]:text-center [&_.admin-logout]:text-[15px] [&_.admin-logout]:font-bold [&_.admin-logout]:text-white [&_.admin-logout:hover]:bg-[#8f1b13]
   [&_.admin-main]:ml-[260px] [&_.admin-main]:max-w-[1450px] [&_.admin-main]:p-[45px_55px_70px] [&_.admin-head]:flex [&_.admin-head]:items-start [&_.admin-head]:justify-between [&_.admin-head]:gap-5 [&_.admin-kicker]:m-0 [&_.admin-kicker]:text-[15px] [&_.admin-kicker]:font-bold [&_.admin-kicker]:uppercase [&_.admin-kicker]:tracking-[0.15em] [&_.admin-kicker]:text-[var(--color-rose-500)] [&_.admin-head_h1]:my-2 [&_.admin-head_h1]:font-serif [&_.admin-head_h1]:text-[42px] [&_.admin-head_h1]:font-semibold [&_.admin-head_h1]:tracking-[-0.055em] [&_.admin-head_h1]:text-[var(--color-wine-900)] [&_.admin-head_>_div_>_p:not(.admin-kicker)]:m-0 [&_.admin-head_>_div_>_p:not(.admin-kicker)]:text-[15px] [&_.admin-head_>_div_>_p:not(.admin-kicker)]:text-[#765566] [&_.admin-live]:rounded-full [&_.admin-live]:border [&_.admin-live]:border-[var(--color-border)] [&_.admin-live]:bg-white [&_.admin-live]:px-3 [&_.admin-live]:py-[9px] [&_.admin-live]:text-[15px] [&_.admin-live]:text-[#654254] [&_.admin-live_i]:mr-1.5 [&_.admin-live_i]:inline-block [&_.admin-live_i]:size-2 [&_.admin-live_i]:rounded-full [&_.admin-live_i]:bg-[var(--color-success)]
   [&_.admin-metrics]:my-[34px] [&_.admin-metrics]:grid [&_.admin-metrics]:gap-3.5 [&_.admin-metrics]:md:grid-cols-2 [&_.admin-metrics]:xl:grid-cols-4 [&_.admin-metrics_article]:min-h-[135px] [&_.admin-metrics_article]:rounded-[14px] [&_.admin-metrics_article]:border [&_.admin-metrics_article]:border-[var(--color-border)] [&_.admin-metrics_article]:bg-[linear-gradient(135deg,#fff_0%,#b9e4e8_100%)] [&_.admin-metrics_article]:p-5 [&_.admin-metrics_article]:shadow-sm [&_.admin-metrics_article:nth-child(2)]:bg-[linear-gradient(135deg,#fff_0%,#167d8d30_100%)] [&_.admin-metrics_span]:block [&_.admin-metrics_span]:text-[15px] [&_.admin-metrics_span]:text-[var(--color-muted)] [&_.admin-metrics_strong]:my-2 [&_.admin-metrics_strong]:block [&_.admin-metrics_strong]:font-serif [&_.admin-metrics_strong]:text-[31px] [&_.admin-metrics_strong]:text-[var(--color-wine-900)] [&_.admin-metrics_small]:block [&_.admin-metrics_small]:text-[15px] [&_.admin-metrics_small]:text-[var(--color-muted)]
   [&_.admin-panel]:mt-[22px] [&_.admin-panel]:rounded-[15px] [&_.admin-panel]:border [&_.admin-panel]:border-[var(--color-border)] [&_.admin-panel]:bg-white [&_.admin-panel]:p-[25px] [&_.admin-panel]:shadow-sm [&_.admin-panel-head]:flex [&_.admin-panel-head]:items-start [&_.admin-panel-head]:justify-between [&_.admin-panel_h2]:mt-2 [&_.admin-panel_h2]:font-serif [&_.admin-panel_h2]:text-[25px] [&_.admin-panel_h2]:font-semibold [&_.admin-panel_h2]:tracking-[-0.04em] [&_.admin-panel_h2]:text-[var(--color-wine-900)]
@@ -202,13 +202,9 @@ export function AdminConsole() {
           <span>T</span>
           <b>TARS</b>
         </a>
-        <div className="admin-user">
-          <div className="admin-avatar">AR</div>
-          <div>
-            <strong>Ananya Rao</strong>
-            <small className="text-[15px]">System administrator</small>
-          </div>
-        </div>
+        <p className="mb-3 mt-10 hidden text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-blush-300)] lg:block">
+          Administration
+        </p>
         <nav>
           {tabs.map((item) => (
             <button
@@ -220,16 +216,18 @@ export function AdminConsole() {
             </button>
           ))}
         </nav>
+        <div className="admin-user">
+          <div className="admin-avatar">AR</div>
+          <div>
+            <strong>Ananya Rao</strong>
+            <small className="text-[15px]">System administrator</small>
+          </div>
+        </div>
         <button className="admin-logout" onClick={logout}>
           <span>↪</span> Log out
         </button>
       </aside>
       <main className="admin-main">
-        <header className="admin-head">
-          <div className="admin-live">
-            <i /> Secure session
-          </div>
-        </header>
         {notice && <div className="admin-notice success">{notice}</div>}
         {error && <div className="admin-notice error">{error}</div>}
         {tab === "Overview" && (
@@ -381,6 +379,11 @@ function OverviewPanel({
 }) {
   return (
     <>
+      <header className="mb-8">
+        <h1 className="font-serif text-[32px] font-semibold tracking-tight text-[var(--color-wine-900)]">
+          Overview
+        </h1>
+      </header>
       <section className="admin-metrics">
         {metrics.map((metric) => (
           <article key={metric.label}>
@@ -472,6 +475,7 @@ function ViolationsPanel({
               <th>Violation</th>
               <th>Code</th>
               <th>Fine amount</th>
+              <th>Active from</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -488,17 +492,13 @@ function ViolationsPanel({
                 </td>
                 <td className="money">
                   {item.amount ? (
-                    <>
-                      ₹{item.amount.toLocaleString("en-IN")}
-                      {item.fineStatus === "scheduled" && (
-                        <small className="text-[15px]">
-                          From {formatDate(item.effectiveFrom)}
-                        </small>
-                      )}
-                    </>
+                    <>₹{item.amount.toLocaleString("en-IN")}</>
                   ) : (
                     <span className="text-[var(--color-muted)]">Not set</span>
                   )}
+                </td>
+                <td>
+                  {item.effectiveFrom ? formatDate(item.effectiveFrom) : "—"}
                 </td>
                 <td>
                   <span

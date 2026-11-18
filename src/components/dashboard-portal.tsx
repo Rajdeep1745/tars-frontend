@@ -133,12 +133,6 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
         </div>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:p-[44px_55px]">
-        <header className="flex justify-end">
-          <div className="whitespace-nowrap rounded-full border border-[var(--color-border)] bg-white px-3 py-[9px] text-[15px] text-[#604255]">
-            <i className="mr-2 inline-block size-2 rounded-full bg-[var(--color-success)]" />{" "}
-            Secure session
-          </div>
-        </header>
         <p className="my-4 max-w-[600px] leading-relaxed text-[#765566] sm:mb-[35px]">
           {data.description ??
             "Your verified vehicles and recent account activity are ready to review."}

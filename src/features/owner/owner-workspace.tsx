@@ -40,7 +40,12 @@ type Appeal = {
   submittedAt: string;
   history: { status: string; note: string; at: string }[];
 };
-type EvidenceUpload = { name: string; type: string; size: number; data: string };
+type EvidenceUpload = {
+  name: string;
+  type: string;
+  size: number;
+  data: string;
+};
 type Notification = {
   id: string;
   title: string;
@@ -59,6 +64,11 @@ type Dashboard = {
   recentChallans: Challan[];
 };
 type List<T> = T[];
+type OwnerProfile = {
+  name: string;
+  mobile: string;
+  licenceNumber: string;
+};
 
 const links = [
   ["Dashboard", "/owner"],
@@ -102,7 +112,7 @@ function tone(status: string) {
 function Badge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[15px] font-semibold ring-1 ring-inset ${tone(status)}`}
+      className={`inline-flex shrink-0 items-center justify-center self-start rounded-full px-2.5 py-1 text-center text-[15px] font-semibold leading-5 ring-1 ring-inset ${tone(status)}`}
     >
       {label[status] ?? status}
     </span>
@@ -129,11 +139,8 @@ export function OwnerWorkspace({
   const [payments, setPayments] = useState<Payment[]>([]);
   const [appeals, setAppeals] = useState<Appeal[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [profile, setProfile] = useState<{
-    name: string;
-    mobile: string;
-    licenceNumber: string;
-  }>();
+  const [profile, setProfile] = useState<OwnerProfile>();
+  const [sessionName, setSessionName] = useState("");
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -156,6 +163,8 @@ export function OwnerWorkspace({
       })[view],
     [view],
   );
+  const showVehicleSelector =
+    view === "challans" || view === "history" || view === "appeals";
   async function load() {
     setLoading(true);
     setError("");
@@ -166,20 +175,24 @@ export function OwnerWorkspace({
           : view === "history"
             ? "?paymentStatus=paid"
             : "";
-      const [dash, challanData] = await Promise.all([
-        api<Dashboard>(`/dashboard${selected ? `?vehicleId=${selected}` : ""}`),
+      const [dash, challanData, session] = await Promise.all([
+        api<Dashboard>(
+          `/dashboard${showVehicleSelector && selected ? `?vehicleId=${selected}` : ""}`,
+        ),
         api<List<Challan>>(`/challans${challanFilter}`),
+        api<{ name: string }>("/auth/session"),
       ]);
       setDashboard(dash);
       setChallans(challanData);
-      if (!selected && dash.selectedVehicleId)
+      setSessionName(session.name);
+      if (showVehicleSelector && !selected && dash.selectedVehicleId)
         setSelected(dash.selectedVehicleId);
       if (view === "payments")
         setPayments(await api<List<Payment>>("/payments"));
       if (view === "appeals") setAppeals(await api<List<Appeal>>("/appeals"));
       if (view === "notifications")
         setNotifications(await api<List<Notification>>("/notifications"));
-      if (view === "profile") setProfile(await api("/profile"));
+      if (view === "profile") setProfile(await api<OwnerProfile>("/profile"));
     } catch (err) {
       const issue = err as ApiError;
       if (
@@ -251,11 +264,16 @@ export function OwnerWorkspace({
     }
     const unsupported = selected.find(
       (file) =>
-        !(file.type === "application/pdf" || file.type === "image/png" || file.type.startsWith("video/")) ||
-        file.size > 15 * 1024 * 1024,
+        !(
+          file.type === "application/pdf" ||
+          file.type === "image/png" ||
+          file.type.startsWith("video/")
+        ) || file.size > 15 * 1024 * 1024,
     );
     if (unsupported) {
-      setError("Evidence must be a PDF, PNG or video file no larger than 15 MB.");
+      setError(
+        "Evidence must be a PDF, PNG or video file no larger than 15 MB.",
+      );
       return;
     }
     try {
@@ -263,7 +281,9 @@ export function OwnerWorkspace({
       setEvidence((current) => [...current, ...uploads]);
       setError("");
     } catch {
-      setError("One of the evidence files could not be read. Please try again.");
+      setError(
+        "One of the evidence files could not be read. Please try again.",
+      );
     }
   }
   async function markAllRead() {
@@ -313,14 +333,34 @@ export function OwnerWorkspace({
             </Link>
           ))}
         </nav>
+        <div className="mt-4 flex items-center gap-3 border-t border-white/15 pt-4 lg:mt-auto">
+          <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--color-cream-100)] text-[15px] font-bold text-[var(--color-wine-900)]">
+            {sessionName
+              .split(" ")
+              .map((part) => part[0])
+              .slice(0, 2)
+              .join("") || "VO"}
+          </div>
+          <div className="min-w-0">
+            <strong className="block truncate text-[15px]">
+              {sessionName || "Vehicle owner"}
+            </strong>
+            <span className="block text-[15px] text-[var(--color-cream-100)]">
+              Vehicle owner
+            </span>
+          </div>
+        </div>
         <button
           onClick={logout}
-          className="mt-4 min-h-11 rounded-lg border border-white/30 px-3 text-[15px] font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:mt-auto"
+          className="mt-3 min-h-11 w-full rounded-lg border border-white/30 px-3 text-[15px] font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Log out
         </button>
       </aside>
-      <main id="owner-content" className="w-full max-w-7xl p-5 sm:p-8 lg:ml-64 lg:p-12">
+      <main
+        id="owner-content"
+        className="w-full max-w-7xl p-5 sm:p-8 lg:ml-64 lg:p-12"
+      >
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-rose-700)]">
@@ -330,7 +370,7 @@ export function OwnerWorkspace({
               {title}
             </h1>
           </div>
-          {dashboard && (
+          {dashboard && showVehicleSelector && (
             <label className="block text-[15px] font-semibold text-[var(--color-ink)]">
               Selected vehicle
               <select
@@ -482,6 +522,7 @@ export function OwnerWorkspace({
                       {challans
                         .filter(
                           (item) =>
+                            (!selected || item.vehicleId === selected) &&
                             item.paymentStatus !== "paid" &&
                             !appeals.some(
                               (appeal) => appeal.challanId === item.id,
@@ -521,20 +562,31 @@ export function OwnerWorkspace({
                       type="file"
                       multiple
                       accept="application/pdf,image/png,video/*"
-                      onChange={(event) => void selectEvidence(event.target.files)}
+                      onChange={(event) =>
+                        void selectEvidence(event.target.files)
+                      }
                       className="sr-only"
                     />
                     {evidence.length > 0 && (
-                      <ul className="mt-3 grid gap-2" aria-label="Selected evidence files">
+                      <ul
+                        className="mt-3 grid gap-2"
+                        aria-label="Selected evidence files"
+                      >
                         {evidence.map((file) => (
                           <li
                             key={`${file.name}-${file.size}`}
                             className="flex items-center justify-between gap-3 rounded-lg bg-[var(--color-cream-50)] px-3 py-2 text-[15px]"
                           >
-                            <span className="min-w-0 break-words">{file.name}</span>
+                            <span className="min-w-0 break-words">
+                              {file.name}
+                            </span>
                             <button
                               type="button"
-                              onClick={() => setEvidence((current) => current.filter((item) => item !== file))}
+                              onClick={() =>
+                                setEvidence((current) =>
+                                  current.filter((item) => item !== file),
+                                )
+                              }
                               className="min-h-11 shrink-0 font-semibold text-[var(--color-rose-700)] underline"
                               aria-label={`Remove ${file.name}`}
                             >
@@ -581,7 +633,10 @@ export function OwnerWorkspace({
                           </p>
                           <ol className="mt-2 grid gap-2">
                             {item.history.map((entry) => (
-                              <li key={`${entry.status}-${entry.at}`} className="text-[15px] text-[var(--color-muted)]">
+                              <li
+                                key={`${entry.status}-${entry.at}`}
+                                className="text-[15px] text-[var(--color-muted)]"
+                              >
                                 <strong className="font-semibold text-[var(--color-ink)]">
                                   {label[entry.status] ?? entry.status}
                                 </strong>
@@ -671,7 +726,8 @@ function fileToEvidence(file: File): Promise<EvidenceUpload> {
     reader.onerror = () => reject(reader.error);
     reader.onload = () => {
       const result = reader.result;
-      if (typeof result !== "string") return reject(new Error("File could not be read."));
+      if (typeof result !== "string")
+        return reject(new Error("File could not be read."));
       resolve({
         name: file.name,
         type: file.type,
