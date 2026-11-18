@@ -133,15 +133,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
         </div>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:p-[44px_55px]">
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="m-0 text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-wine-900)]">
-              {data.area ?? "Personal account"}
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-[-0.055em] text-[var(--color-wine-900)] sm:text-[39px]">
-              {data.title}
-            </h1>
-          </div>
+        <header className="flex justify-end">
           <div className="whitespace-nowrap rounded-full border border-[var(--color-border)] bg-white px-3 py-[9px] text-[15px] text-[#604255]">
             <i className="mr-2 inline-block size-2 rounded-full bg-[var(--color-success)]" />{" "}
             Secure session

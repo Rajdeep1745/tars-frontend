@@ -27,7 +27,6 @@ type Violation = {
   id: string;
   code: string;
   name: string;
-  category: string;
   description: string;
   amount: string;
 };
@@ -715,15 +714,7 @@ export function OfficerWorkspace() {
         </div>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-wine-900)]">
-              {overview?.officer.area ?? "Authorised jurisdiction"}
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-[-.055em] text-[var(--color-wine-900)] sm:text-[39px]">
-              {section === "Overview" ? "Field operations overview" : section}
-            </h1>
-          </div>
+        <header className="flex justify-end">
           <span className="rounded-full border border-[var(--color-border)] bg-white px-3 py-2 text-[15px] text-[var(--color-muted)]">
             Secure session
           </span>

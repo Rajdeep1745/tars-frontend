@@ -100,10 +100,8 @@ Router: `src/modules/administration/administration.routes.js`; repository: `admi
 | Method | Path |
 | --- | --- |
 | GET | `/admin/overview` |
-| GET, POST | `/admin/violation-types` |
-| PATCH | `/admin/violation-types/:id` |
-| GET, POST | `/admin/fine-rules` |
-| PATCH | `/admin/fine-rules/:id` |
+| GET, POST | `/admin/violation-types` | Includes the required fine amount and effective date |
+| PATCH | `/admin/violation-types/:id` | Updates violation details, fine fields, or active status |
 | GET | `/admin/areas` |
 | GET, POST | `/admin/area-managers` |
 | POST | `/admin/area-manager-assignments` |
@@ -182,18 +180,20 @@ Apply migrations in this order on a new database:
 4. `db/migrations/004_appeal_evidence_uploads.sql`
 5. `db/migrations/005_one_appeal_per_challan.sql`
 6. `db/migrations/006_officer_enforcement.sql`
+7. `db/migrations/007_remove_violation_categories.sql`
+8. `db/migrations/008_merge_fines_into_violation_types.sql`
 
-Migration 003 is required for the manager and officer repositories. It creates `officer_area_assignments`, adds `challans.officer_id` and `challans.location`, and adds operational indexes/constraints. Migration 004 adds `evidence_files.content` (`BYTEA`) and `byte_size` for uploaded evidence. Migration 005 creates the unique `appeals(challan_id)` index that enforces the one-appeal policy. Migration 006 adds `vehicle_documents`, `document_verifications`, and officer-challan/document lookup indexes. If an environment has historic duplicate appeals for one challan, resolve those records before applying migration 005.
+Migration 003 is required for the manager and officer repositories. It creates `officer_area_assignments`, adds `challans.officer_id` and `challans.location`, and adds operational indexes/constraints. Migration 004 adds `evidence_files.content` (`BYTEA`) and `byte_size` for uploaded evidence. Migration 005 creates the unique `appeals(challan_id)` index that enforces the one-appeal policy. Migration 006 adds `vehicle_documents`, `document_verifications`, and officer-challan/document lookup indexes. Migration 007 removes the retired violation category. Migration 008 copies the selected fine amount and effective date onto `violation_types`, verifies every violation has a fine, and drops the former `fine_rules` table. If an environment has historic duplicate appeals for one challan, resolve those records before applying migration 005.
 
 Development/setup files:
 
 - `db/pgadmin-setup.sql` — idempotent consolidated current schema for a new database; it intentionally excludes optional demo seed data.
 - `db/seeds/001_demo_accounts.sql` and `001_demo_accounts.md` — staff foundation.
 - `db/seeds/002_owner_demo.sql` — demo owner, vehicles, Bengaluru Central challans, and appeals.
-- `db/seeds/003_operational_demo.sql` — violations, fine rules, officer assignment, locations, and challan violation data.
+- `db/seeds/003_operational_demo.sql` — violations with embedded fine fields, officer assignment, locations, and challan violation data.
 - `db/seeds/004_comprehensive_demo.sql` — additional isolated areas, managers, officers, owners, paid/unpaid/awaiting-payment challans, evidence, payments, appeals, notifications, and audit events. Development only.
 
-**Verified locally:** migrations 003 and seed 003 were applied to the configured local database. Migrations 004, 005, and 006 must be run manually in pgAdmin before testing uploaded evidence, one-appeal enforcement, or the officer document-verification workflow in that database. This does not establish the state of any other database/environment.
+**Verified locally:** migrations 003 and seed 003 were applied to the configured local database. The exact application state of migrations 004–008 was not conclusively verified in this session; apply pending migrations in order through pgAdmin before testing their dependent workflows. This does not establish the state of any other database/environment.
 
 ## Frontend
 
@@ -267,7 +267,7 @@ Result: `npm run typecheck` passed after the manager create-officer client fix. 
 ## Unfinished work and cautions
 
 1. **Production OTP:** replace simulated OTP delivery with a real provider, rate limiting, monitoring, and secure production handling.
-2. **Migration automation:** no package script applies migrations. New environments must apply all six migrations in order, or use `db/pgadmin-setup.sql` for the current schema without development data.
+2. **Migration automation:** no package script applies migrations. Existing environments must apply all eight migrations in order. New databases may use `db/pgadmin-setup.sql` for the consolidated current schema without development data.
 3. **E2E testing:** no browser-level suite is present. Add Playwright/Cypress tests for login, owner OTP, manager appeal decisions, and fixed sidebar behavior.
 4. **Officer evidence and document data:** the officer workflow is implemented, but no document-verification provider is integrated. Populate `vehicle_documents` through a trusted source or future provider adapter; uploaded evidence remains PostgreSQL `BYTEA` in the present capped development workflow.
 5. **Evidence storage:** uploaded evidence is currently stored in PostgreSQL as `BYTEA` and sent as base64 JSON. This is appropriate for the present capped development workflow; assess object storage, malware scanning, retention policy, and upload streaming before production use.

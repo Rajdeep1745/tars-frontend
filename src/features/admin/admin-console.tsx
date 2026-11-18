@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -9,18 +9,12 @@ type Violation = {
   id: string;
   code: string;
   name: string;
-  category: string;
   description: string;
   isActive: boolean;
   updatedAt: string;
-};
-type FineRule = {
-  id: string;
-  violationTypeId: string;
-  violation: string;
   amount: number;
   effectiveFrom: string;
-  status: string;
+  fineStatus: "active" | "scheduled" | null;
 };
 type Area = { id: string; name: string; code: string; isActive: boolean };
 type Manager = {
@@ -44,19 +38,29 @@ type Overview = {
   recentAudit: Audit[];
 };
 type ModalState =
-  | { kind: "violation"; item: Violation }
-  | { kind: "fine"; item: FineRule }
+  | { kind: "create-violation" }
+  | { kind: "edit-violation"; item: Violation }
+  | { kind: "confirm-violation-status"; item: Violation }
+  | { kind: "create-manager" }
+  | { kind: "assign-manager" }
   | { kind: "delete-manager"; item: Manager }
   | { kind: "edit-manager-area"; item: Manager }
   | null;
 const tabs = [
   "Overview",
   "Violation types",
-  "Fine schedules",
   "Area managers",
   "Audit trail",
 ] as const;
 type Tab = (typeof tabs)[number];
+
+function formatDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 const adminShellClass = `min-h-dvh bg-[var(--color-cream-50)] text-[var(--color-ink)]
   [&_.admin-sidebar]:fixed [&_.admin-sidebar]:inset-y-0 [&_.admin-sidebar]:left-0 [&_.admin-sidebar]:z-10 [&_.admin-sidebar]:flex [&_.admin-sidebar]:w-[260px] [&_.admin-sidebar]:flex-col [&_.admin-sidebar]:overflow-hidden [&_.admin-sidebar]:bg-[linear-gradient(180deg,var(--color-wine-950)_0%,var(--color-wine-900)_42%,var(--color-rose-700)_75%,var(--color-rose-500)_100%)] [&_.admin-sidebar]:p-[27px_17px_20px] [&_.admin-sidebar]:text-white
@@ -81,7 +85,6 @@ export function AdminConsole() {
   const [tab, setTab] = useState<Tab>("Overview");
   const [overview, setOverview] = useState<Overview>();
   const [violations, setViolations] = useState<Violation[]>([]);
-  const [rules, setRules] = useState<FineRule[]>([]);
   const [managers, setManagers] = useState<Manager[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
@@ -92,17 +95,15 @@ export function AdminConsole() {
   const reload = async () => {
     setLoading(true);
     try {
-      const [o, v, f, m, a, l] = await Promise.all([
+      const [o, v, m, a, l] = await Promise.all([
         api<Overview>("/admin/overview"),
         api<Violation[]>("/admin/violation-types"),
-        api<FineRule[]>("/admin/fine-rules"),
         api<Manager[]>("/admin/area-managers"),
         api<Area[]>("/admin/areas"),
         api<Audit[]>("/admin/audit-logs"),
       ]);
       setOverview(o);
       setViolations(v);
-      setRules(f);
       setManagers(m);
       setAreas(a);
       setAudit(l);
@@ -115,10 +116,6 @@ export function AdminConsole() {
   useEffect(() => {
     reload();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const activeViolations = useMemo(
-    () => violations.filter((item) => item.isActive),
-    [violations],
-  );
   async function logout() {
     await api("/auth/logout", { method: "POST" });
     router.replace("/");
@@ -138,16 +135,19 @@ export function AdminConsole() {
       );
     }
   }
-  async function deactivate(id: string) {
+  async function updateViolationStatus(item: Violation) {
     setError("");
     try {
-      await api(`/admin/violation-types/${id}`, {
+      await api(`/admin/violation-types/${item.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ isActive: false }),
+        body: JSON.stringify({ isActive: !item.isActive }),
       });
       setNotice(
-        "Violation type deactivated. Historic challans remain unchanged.",
+        item.isActive
+          ? "Violation type deactivated. Historic challans remain unchanged."
+          : "Violation type reactivated and made available to officers.",
       );
+      setModal(null);
       await reload();
     } catch (err) {
       setError(
@@ -226,14 +226,6 @@ export function AdminConsole() {
       </aside>
       <main className="admin-main">
         <header className="admin-head">
-          <div>
-            <p className="admin-kicker">System administration</p>
-            <h1>{tab}</h1>
-            <p>
-              Configure policy, access and jurisdiction with a complete audit
-              trail.
-            </p>
-          </div>
           <div className="admin-live">
             <i /> Secure session
           </div>
@@ -250,86 +242,105 @@ export function AdminConsole() {
         {tab === "Violation types" && (
           <ViolationsPanel
             violations={violations}
-            onCreate={(value) =>
-              post(
-                "/admin/violation-types",
-                value,
-                "Violation type created and made available to officers.",
-              )
+            onCreate={() => setModal({ kind: "create-violation" })}
+            onChangeStatus={(item) =>
+              setModal({ kind: "confirm-violation-status", item })
             }
-            onDeactivate={deactivate}
-            onEdit={(item) => setModal({ kind: "violation", item })}
-          />
-        )}
-        {tab === "Fine schedules" && (
-          <FineRulesPanel
-            rules={rules}
-            violations={activeViolations}
-            onCreate={(value) =>
-              post(
-                "/admin/fine-rules",
-                value,
-                "Future-dated fine schedule created. Existing challan amounts remain unchanged.",
-              )
-            }
-            onEdit={(item) => setModal({ kind: "fine", item })}
-            onDeactivate={(id) =>
-              patch(
-                `/admin/fine-rules/${id}`,
-                { status: "inactive" },
-                "Fine rule deactivated. Historic challans remain unchanged.",
-              )
-            }
+            onEdit={(item) => setModal({ kind: "edit-violation", item })}
           />
         )}
         {tab === "Area managers" && (
           <ManagersPanel
             managers={managers}
             areas={areas}
-            onCreate={(value) =>
-              post(
-                "/admin/area-managers",
-                value,
-                "Area manager account created and assigned. They can sign in immediately using the Staff portal.",
-              )
-            }
-            onAssign={(value) =>
-              post(
-                "/admin/area-manager-assignments",
-                value,
-                "Area assignment saved and applied immediately.",
-              )
-            }
+            onCreate={() => setModal({ kind: "create-manager" })}
+            onAssign={() => setModal({ kind: "assign-manager" })}
             onEditArea={(item) => setModal({ kind: "edit-manager-area", item })}
             onDelete={(item) => setModal({ kind: "delete-manager", item })}
           />
         )}
         {tab === "Audit trail" && <AuditPanel audit={audit} />}
       </main>
-      {modal?.kind === "violation" && (
-        <EditViolationModal
+      {modal?.kind === "edit-violation" && (
+        <ViolationDetailsModal
           item={modal.item}
           onClose={() => setModal(null)}
+          onSave={async (value) => {
+            setError("");
+            try {
+              await api(`/admin/violation-types/${modal.item.id}`, {
+                method: "PATCH",
+                body: JSON.stringify(value),
+              });
+              setNotice("Violation type and fine amount updated.");
+              setModal(null);
+              await reload();
+            } catch (err) {
+              setError(
+                err instanceof ApiError
+                  ? err.message
+                  : "We could not save that change.",
+              );
+            }
+          }}
+        />
+      )}
+      {modal?.kind === "create-violation" && (
+        <CreateViolationModal
+          onClose={() => setModal(null)}
+          onSave={async (value) => {
+            setError("");
+            try {
+              await api<Violation>("/admin/violation-types", {
+                method: "POST",
+                body: JSON.stringify(value),
+              });
+              setNotice(
+                "Violation type created and made available to officers.",
+              );
+              setModal(null);
+              await reload();
+            } catch (err) {
+              setError(
+                err instanceof ApiError
+                  ? err.message
+                  : "We could not save that change.",
+              );
+            }
+          }}
+        />
+      )}
+      {modal?.kind === "confirm-violation-status" && (
+        <ConfirmViolationStatusModal
+          item={modal.item}
+          onClose={() => setModal(null)}
+          onConfirm={() => updateViolationStatus(modal.item)}
+        />
+      )}
+      {modal?.kind === "create-manager" && (
+        <CreateManagerModal
+          areas={areas}
+          onClose={() => setModal(null)}
           onSave={(value) =>
-            patch(
-              `/admin/violation-types/${modal.item.id}`,
+            post(
+              "/admin/area-managers",
               value,
-              "Violation type updated and recorded in the audit trail.",
-            )
+              "Area manager account created and assigned. They can sign in immediately using the Staff portal.",
+            ).then(() => setModal(null))
           }
         />
       )}
-      {modal?.kind === "fine" && (
-        <EditFineModal
-          item={modal.item}
-          violations={activeViolations}
+      {modal?.kind === "assign-manager" && (
+        <AssignManagerModal
+          managers={managers}
+          areas={areas}
           onClose={() => setModal(null)}
           onSave={(value) =>
-            patch(
-              `/admin/fine-rules/${modal.item.id}`,
+            post(
+              "/admin/area-manager-assignments",
               value,
-              "Fine schedule updated and recorded in the audit trail.",
-            )
+              "Area assignment saved and applied immediately.",
+            ).then(() => setModal(null))
           }
         />
       )}
@@ -390,11 +401,7 @@ function OverviewPanel({
           {[
             [
               "Violation types",
-              "Create, update and deactivate traffic violations.",
-            ],
-            [
-              "Fine schedules",
-              "Set effective-dated fine rules without rewriting history.",
+              "Manage violations and their effective-dated fine amounts.",
             ],
             [
               "Area managers",
@@ -437,15 +444,14 @@ function OverviewPanel({
 function ViolationsPanel({
   violations,
   onCreate,
-  onDeactivate,
+  onChangeStatus,
   onEdit,
 }: {
   violations: Violation[];
-  onCreate: (value: Omit<Violation, "id" | "isActive" | "updatedAt">) => void;
-  onDeactivate: (id: string) => void;
+  onCreate: () => void;
+  onChangeStatus: (item: Violation) => void;
   onEdit: (item: Violation) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
     <>
       <section className="admin-toolbar">
@@ -455,25 +461,17 @@ function ViolationsPanel({
             Active types are available when police officers issue an e-challan.
           </p>
         </div>
-        <button className="admin-primary" onClick={() => setOpen(!open)}>
+        <button className="admin-primary" onClick={onCreate}>
           + Add violation type
         </button>
       </section>
-      {open && (
-        <ViolationForm
-          onSubmit={(value) => {
-            onCreate(value);
-            setOpen(false);
-          }}
-        />
-      )}
       <section className="admin-panel table-panel">
         <table>
           <thead>
             <tr>
               <th>Violation</th>
               <th>Code</th>
-              <th>Category</th>
+              <th>Fine amount</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -488,14 +486,35 @@ function ViolationsPanel({
                 <td>
                   <code>{item.code}</code>
                 </td>
-                <td>{item.category}</td>
+                <td className="money">
+                  {item.amount ? (
+                    <>
+                      ₹{item.amount.toLocaleString("en-IN")}
+                      {item.fineStatus === "scheduled" && (
+                        <small className="text-[15px]">
+                          From {formatDate(item.effectiveFrom)}
+                        </small>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-[var(--color-muted)]">Not set</span>
+                  )}
+                </td>
                 <td>
                   <span
                     className={
-                      item.isActive ? "status active" : "status inactive"
+                      !item.isActive
+                        ? "status inactive"
+                        : item.fineStatus === "scheduled"
+                          ? "status bg-[#fff4d6] text-[#785900]"
+                          : "status active"
                     }
                   >
-                    {item.isActive ? "Active" : "Inactive"}
+                    {!item.isActive
+                      ? "Inactive"
+                      : item.fineStatus === "scheduled"
+                        ? "Scheduled"
+                        : "Active"}
                   </span>
                 </td>
                 <td>
@@ -506,121 +525,16 @@ function ViolationsPanel({
                     >
                       Edit
                     </button>
-                    {item.isActive && (
-                      <button
-                        className="admin-row-action danger"
-                        onClick={() => onDeactivate(item.id)}
-                      >
-                        Deactivate
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </>
-  );
-}
-function FineRulesPanel({
-  rules,
-  violations,
-  onCreate,
-  onEdit,
-  onDeactivate,
-}: {
-  rules: FineRule[];
-  violations: Violation[];
-  onCreate: (value: {
-    violationTypeId: string;
-    amount: number;
-    effectiveFrom: string;
-  }) => void;
-  onEdit: (item: FineRule) => void;
-  onDeactivate: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <section className="admin-toolbar">
-        <div>
-          <h2>Effective-dated fine schedules</h2>
-          <p>
-            A fine rule affects only challans issued from its effective date
-            onward.
-          </p>
-        </div>
-        <button className="admin-primary" onClick={() => setOpen(!open)}>
-          + New fine rule
-        </button>
-      </section>
-      {open && (
-        <FineRuleForm
-          violations={violations}
-          onSubmit={(value) => {
-            onCreate(value);
-            setOpen(false);
-          }}
-        />
-      )}
-      <section className="admin-panel table-panel">
-        <table>
-          <thead>
-            <tr>
-              <th>Violation</th>
-              <th>Fine amount</th>
-              <th>Effective from</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rules.map((rule) => (
-              <tr key={rule.id}>
-                <td>
-                  <strong>{rule.violation}</strong>
-                </td>
-                <td className="money">
-                  ₹{rule.amount.toLocaleString("en-IN")}
-                </td>
-                <td>
-                  {new Date(
-                    `${rule.effectiveFrom}T00:00:00`,
-                  ).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </td>
-                <td>
-                  <span
-                    className={
-                      rule.status === "active"
-                        ? "status active"
-                        : "status inactive"
-                    }
-                  >
-                    {rule.status}
-                  </span>
-                </td>
-                <td>
-                  <div className="row-actions">
                     <button
-                      className="admin-row-action"
-                      onClick={() => onEdit(rule)}
+                      className={
+                        item.isActive
+                          ? "admin-row-action danger"
+                          : "admin-row-action"
+                      }
+                      onClick={() => onChangeStatus(item)}
                     >
-                      Edit
+                      {item.isActive ? "Deactivate" : "Reactivate"}
                     </button>
-                    {rule.status === "active" && (
-                      <button
-                        className="admin-row-action danger"
-                        onClick={() => onDeactivate(rule.id)}
-                      >
-                        Deactivate
-                      </button>
-                    )}
                   </div>
                 </td>
               </tr>
@@ -641,21 +555,11 @@ function ManagersPanel({
 }: {
   managers: Manager[];
   areas: Area[];
-  onCreate: (value: {
-    name: string;
-    email: string;
-    password: string;
-    areaId: string;
-  }) => void;
-  onAssign: (value: {
-    managerId: string;
-    areaId: string;
-    activeFrom: string;
-  }) => void;
+  onCreate: () => void;
+  onAssign: () => void;
   onEditArea: (item: Manager) => void;
   onDelete: (item: Manager) => void;
 }) {
-  const [mode, setMode] = useState<"create" | "assign" | null>(null);
   return (
     <>
       <section className="admin-toolbar">
@@ -667,39 +571,14 @@ function ManagersPanel({
           </p>
         </div>
         <div className="toolbar-buttons">
-          <button
-            className="admin-secondary"
-            onClick={() => setMode(mode === "assign" ? null : "assign")}
-          >
+          <button className="admin-secondary" onClick={onAssign}>
             Assign area
           </button>
-          <button
-            className="admin-primary"
-            onClick={() => setMode(mode === "create" ? null : "create")}
-          >
+          <button className="admin-primary" onClick={onCreate}>
             + Create manager
           </button>
         </div>
       </section>
-      {mode === "create" && (
-        <ManagerForm
-          areas={areas}
-          onSubmit={(value) => {
-            onCreate(value);
-            setMode(null);
-          }}
-        />
-      )}
-      {mode === "assign" && (
-        <AssignmentForm
-          managers={managers}
-          areas={areas}
-          onSubmit={(value) => {
-            onAssign(value);
-            setMode(null);
-          }}
-        />
-      )}
       <section className="manager-grid">
         {managers.map((manager) => (
           <article key={manager.id}>
@@ -804,7 +683,11 @@ function ModalFrame({
       >
         <div className="modal-head">
           <h2 id="modal-title">{title}</h2>
-          <button onClick={onClose} aria-label="Close dialog">
+          <button
+            className="grid size-11 place-items-center rounded-lg text-[28px] leading-none hover:bg-[var(--color-cream-100)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-rose-500)]"
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
             ×
           </button>
         </div>
@@ -813,7 +696,7 @@ function ModalFrame({
     </div>
   );
 }
-function EditViolationModal({
+function ViolationDetailsModal({
   item,
   onClose,
   onSave,
@@ -823,8 +706,9 @@ function EditViolationModal({
   onSave: (value: {
     code: string;
     name: string;
-    category: string;
     description: string;
+    amount: number;
+    effectiveFrom: string;
   }) => void;
 }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -833,12 +717,13 @@ function EditViolationModal({
     onSave({
       code: String(form.get("code")),
       name: String(form.get("name")),
-      category: String(form.get("category")),
       description: String(form.get("description")),
+      amount: Number(form.get("amount")),
+      effectiveFrom: String(form.get("effectiveFrom")),
     });
   };
   return (
-    <ModalFrame title="Edit violation type" onClose={onClose}>
+    <ModalFrame title="Edit violation type and fine" onClose={onClose}>
       <form className="modal-form" onSubmit={submit}>
         <label>
           Violation name
@@ -849,59 +734,8 @@ function EditViolationModal({
           <input name="code" defaultValue={item.code} required />
         </label>
         <label>
-          Category
-          <input name="category" defaultValue={item.category} required />
-        </label>
-        <label>
           Description
-          <input name="description" defaultValue={item.description} required />
-        </label>
-        <div className="modal-actions">
-          <button type="button" className="admin-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="admin-primary">Save changes</button>
-        </div>
-      </form>
-    </ModalFrame>
-  );
-}
-function EditFineModal({
-  item,
-  violations,
-  onClose,
-  onSave,
-}: {
-  item: FineRule;
-  violations: Violation[];
-  onClose: () => void;
-  onSave: (value: {
-    violationTypeId: string;
-    amount: number;
-    effectiveFrom: string;
-  }) => void;
-}) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    onSave({
-      violationTypeId: String(form.get("violationTypeId")),
-      amount: Number(form.get("amount")),
-      effectiveFrom: String(form.get("effectiveFrom")),
-    });
-  };
-  return (
-    <ModalFrame title="Edit fine schedule" onClose={onClose}>
-      <form className="modal-form" onSubmit={submit}>
-        <label>
-          Violation type
-          <select name="violationTypeId" defaultValue={item.violationTypeId}>
-            {violations.map((violation) => (
-              <option key={violation.id} value={violation.id}>
-                {violation.name}
-              </option>
-            ))}
-          </select>
+          <input name="description" defaultValue={item.description} />
         </label>
         <label>
           Fine amount (INR)
@@ -923,8 +757,8 @@ function EditFineModal({
           />
         </label>
         <p className="form-hint">
-          Saved changes apply to future challans. Historic fine snapshots are
-          preserved.
+          A future date schedules the new amount while preserving the currently
+          effective fine and all historic challan snapshots.
         </p>
         <div className="modal-actions">
           <button type="button" className="admin-secondary" onClick={onClose}>
@@ -933,6 +767,52 @@ function EditFineModal({
           <button className="admin-primary">Save changes</button>
         </div>
       </form>
+    </ModalFrame>
+  );
+}
+function ConfirmViolationStatusModal({
+  item,
+  onClose,
+  onConfirm,
+}: {
+  item: Violation;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const deactivating = item.isActive;
+  return (
+    <ModalFrame
+      title={
+        deactivating ? "Deactivate violation type" : "Reactivate violation type"
+      }
+      onClose={onClose}
+    >
+      <div className="confirm-content">
+        <p>
+          {deactivating ? (
+            <>
+              Deactivate <strong>{item.name}</strong>? Officers will no longer
+              be able to select it for new challans.
+            </>
+          ) : (
+            <>
+              Reactivate <strong>{item.name}</strong>? It will become available
+              to officers again.
+            </>
+          )}
+        </p>
+        <div className="modal-actions">
+          <button className="admin-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className={deactivating ? "admin-danger" : "admin-primary"}
+            onClick={onConfirm}
+          >
+            {deactivating ? "Deactivate" : "Reactivate"}
+          </button>
+        </div>
+      </div>
     </ModalFrame>
   );
 }
@@ -1029,63 +909,15 @@ function EditManagerAreaModal({
     </ModalFrame>
   );
 }
-function ViolationForm({
-  onSubmit,
+function CreateViolationModal({
+  onClose,
+  onSave,
 }: {
-  onSubmit: (value: {
+  onClose: () => void;
+  onSave: (value: {
     code: string;
     name: string;
-    category: string;
     description: string;
-  }) => void;
-}) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    onSubmit({
-      code: String(form.get("code")),
-      name: String(form.get("name")),
-      category: String(form.get("category")),
-      description: String(form.get("description")),
-    });
-  };
-  return (
-    <form className="admin-form" onSubmit={submit}>
-      <label>
-        Violation name
-        <input
-          name="name"
-          required
-          placeholder="e.g. Parking in a no-parking zone"
-        />
-      </label>
-      <label>
-        Unique code
-        <input name="code" required placeholder="PARK-NP" />
-      </label>
-      <label>
-        Category
-        <input name="category" required placeholder="Road safety" />
-      </label>
-      <label className="wide">
-        Description
-        <input
-          name="description"
-          required
-          placeholder="A clear explanation officers will see."
-        />
-      </label>
-      <button className="admin-primary">Save violation type</button>
-    </form>
-  );
-}
-function FineRuleForm({
-  violations,
-  onSubmit,
-}: {
-  violations: Violation[];
-  onSubmit: (value: {
-    violationTypeId: string;
     amount: number;
     effectiveFrom: string;
   }) => void;
@@ -1093,42 +925,62 @@ function FineRuleForm({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSubmit({
-      violationTypeId: String(form.get("violationTypeId")),
+    onSave({
+      code: String(form.get("code")),
+      name: String(form.get("name")),
+      description: String(form.get("description")),
       amount: Number(form.get("amount")),
       effectiveFrom: String(form.get("effectiveFrom")),
     });
   };
   return (
-    <form className="admin-form compact" onSubmit={submit}>
-      <label>
-        Violation type
-        <select name="violationTypeId" required>
-          {violations.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Fine amount (INR)
-        <input name="amount" type="number" min="1" required />
-      </label>
-      <label>
-        Effective from
-        <input name="effectiveFrom" type="date" required />
-      </label>
-      <button className="admin-primary">Create fine rule</button>
-    </form>
+    <ModalFrame title="Add violation type" onClose={onClose}>
+      <form className="modal-form" onSubmit={submit}>
+        <label>
+          Violation name
+          <input
+            name="name"
+            required
+            placeholder="e.g. Parking in a no-parking zone"
+          />
+        </label>
+        <label>
+          Unique code
+          <input name="code" required placeholder="PARK-NP" />
+        </label>
+        <label>
+          Description
+          <input
+            name="description"
+            placeholder="A clear explanation officers will see."
+          />
+        </label>
+        <label>
+          Fine amount (INR)
+          <input name="amount" type="number" min="1" required />
+        </label>
+        <label>
+          Effective from
+          <input name="effectiveFrom" type="date" required />
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="admin-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="admin-primary">Save violation type</button>
+        </div>
+      </form>
+    </ModalFrame>
   );
 }
-function ManagerForm({
+function CreateManagerModal({
   areas,
-  onSubmit,
+  onClose,
+  onSave,
 }: {
   areas: Area[];
-  onSubmit: (value: {
+  onClose: () => void;
+  onSave: (value: {
     name: string;
     email: string;
     password: string;
@@ -1138,7 +990,7 @@ function ManagerForm({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSubmit({
+    onSave({
       name: String(form.get("name")),
       email: String(form.get("email")),
       password: String(form.get("password")),
@@ -1146,59 +998,68 @@ function ManagerForm({
     });
   };
   return (
-    <form className="admin-form compact" onSubmit={submit}>
-      <label>
-        Full name
-        <input name="name" required placeholder="Manager name" />
-      </label>
-      <label>
-        Work email
-        <input
-          name="email"
-          type="email"
-          required
-          placeholder="manager@tars.local"
-        />
-      </label>
-      <label>
-        Initial password
-        <input
-          name="password"
-          type="password"
-          minLength={12}
-          autoComplete="new-password"
-          required
-        />
-      </label>
-      <label>
-        Jurisdiction
-        <select name="areaId" required>
-          <option value="">Select an active area</option>
-          {areas
-            .filter((area) => area.isActive)
-            .map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <p className="form-hint">
-        Use a unique, secure password. TARS never returns or displays it after
-        account creation.
-      </p>
-      <button className="admin-primary">Create account</button>
-    </form>
+    <ModalFrame title="Create area manager" onClose={onClose}>
+      <form className="modal-form" onSubmit={submit}>
+        <label>
+          Full name
+          <input name="name" required placeholder="Manager name" />
+        </label>
+        <label>
+          Work email
+          <input
+            name="email"
+            type="email"
+            required
+            placeholder="manager@tars.local"
+          />
+        </label>
+        <label>
+          Initial password
+          <input
+            name="password"
+            type="password"
+            minLength={12}
+            autoComplete="new-password"
+            required
+          />
+        </label>
+        <label>
+          Jurisdiction
+          <select name="areaId" required>
+            <option value="">Select an active area</option>
+            {areas
+              .filter((area) => area.isActive)
+              .map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <p className="form-hint">
+          Use a unique, secure password. TARS never returns or displays it after
+          account creation.
+        </p>
+        <div className="modal-actions">
+          <button type="button" className="admin-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="admin-primary">Create account</button>
+        </div>
+      </form>
+    </ModalFrame>
   );
 }
-function AssignmentForm({
+function AssignManagerModal({
   managers,
   areas,
-  onSubmit,
+  onClose,
+  onSave,
 }: {
   managers: Manager[];
   areas: Area[];
-  onSubmit: (value: {
+  onClose: () => void;
+  onSave: (value: {
     managerId: string;
     areaId: string;
     activeFrom: string;
@@ -1207,46 +1068,53 @@ function AssignmentForm({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSubmit({
+    onSave({
       managerId: String(form.get("managerId")),
       areaId: String(form.get("areaId")),
       activeFrom: String(form.get("activeFrom")),
     });
   };
   return (
-    <form className="admin-form compact" onSubmit={submit}>
-      <label>
-        Area manager
-        <select name="managerId">
-          {managers.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Assigned area
-        <select name="areaId">
-          {areas
-            .filter((item) => item.isActive)
-            .map((item) => (
+    <ModalFrame title="Assign area" onClose={onClose}>
+      <form className="modal-form" onSubmit={submit}>
+        <label>
+          Area manager
+          <select name="managerId">
+            {managers.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-        </select>
-      </label>
-      <label>
-        Active from
-        <input
-          name="activeFrom"
-          type="date"
-          defaultValue={new Date().toISOString().slice(0, 10)}
-          required
-        />
-      </label>
-      <button className="admin-primary">Save assignment</button>
-    </form>
+          </select>
+        </label>
+        <label>
+          Assigned area
+          <select name="areaId">
+            {areas
+              .filter((item) => item.isActive)
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Active from
+          <input
+            name="activeFrom"
+            type="date"
+            defaultValue={new Date().toISOString().slice(0, 10)}
+            required
+          />
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="admin-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="admin-primary">Save assignment</button>
+        </div>
+      </form>
+    </ModalFrame>
   );
 }
