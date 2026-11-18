@@ -174,28 +174,11 @@ The current owner handlers call the PostgreSQL repository. Payment starts are pe
 
 ## Database
 
-Apply migrations in this order on a new database:
+For a **new local development database**, create `tars` and run the single `tars-backend/db/pgadmin-setup.sql` file. It creates the current schema and all demo records in one transaction. No migration or separate seed execution is required. The file includes the three default staff identities, the default owner identity, the default officer's active Bengaluru Central assignment to the default manager, and operational examples for vehicles, documents, violation types, challans, payments, appeals, notifications, and audit history. Run it only on a fresh development database; it is not an upgrade script for an existing environment.
 
-1. `db/migrations/001_foundation.sql`
-2. `db/migrations/002_owner_self_service.sql`
-3. `db/migrations/003_persist_runtime_state.sql`
-4. `db/migrations/004_appeal_evidence_uploads.sql`
-5. `db/migrations/005_one_appeal_per_challan.sql`
-6. `db/migrations/006_officer_enforcement.sql`
-7. `db/migrations/007_remove_violation_categories.sql`
-8. `db/migrations/008_merge_fines_into_violation_types.sql`
+The historical `db/migrations/001_foundation.sql` through `008_merge_fines_into_violation_types.sql` and `db/seeds/001_demo_accounts.sql` through `004_comprehensive_demo.sql` remain in the backend repository for existing deployments and reference. They are not needed after the consolidated setup and must not be layered over it for a new database. Do not load demo records into production.
 
-Migration 003 is required for the manager and officer repositories. It creates `officer_area_assignments`, adds `challans.officer_id` and `challans.location`, and adds operational indexes/constraints. Migration 004 adds `evidence_files.content` (`BYTEA`) and `byte_size` for uploaded evidence. Migration 005 creates the unique `appeals(challan_id)` index that enforces the one-appeal policy. Migration 006 adds `vehicle_documents`, `document_verifications`, and officer-challan/document lookup indexes. Migration 007 removes the retired violation category. Migration 008 copies the selected fine amount and effective date onto `violation_types`, verifies every violation has a fine, and drops the former `fine_rules` table. If an environment has historic duplicate appeals for one challan, resolve those records before applying migration 005.
-
-Development/setup files:
-
-- `db/pgadmin-setup.sql` — idempotent consolidated current schema for a new database; it intentionally excludes optional demo seed data.
-- `db/seeds/001_demo_accounts.sql` and `001_demo_accounts.md` — staff foundation.
-- `db/seeds/002_owner_demo.sql` — demo owner, vehicles, Bengaluru Central challans, and appeals.
-- `db/seeds/003_operational_demo.sql` — violations with embedded fine fields, officer assignment, locations, and challan violation data.
-- `db/seeds/004_comprehensive_demo.sql` — additional isolated areas, managers, officers, owners, paid/unpaid/awaiting-payment challans, evidence, payments, appeals, notifications, and audit events. Development only.
-
-**Verified locally:** migrations 003 and seed 003 were applied to the configured local database. The exact application state of migrations 004–008 was not conclusively verified in this session; apply pending migrations in order through pgAdmin before testing their dependent workflows. This does not establish the state of any other database/environment.
+**Verified locally:** the consolidated script ran twice against a disposable PostgreSQL database without duplicate records. It created seven violation types, nine challans, three payments, four appeals, and four vehicle document records. The default officer's active assignment and the default owner's licence matched the frontend sign-in examples. The disposable database was removed after the test. This does not establish the state of any other database/environment.
 
 ## Frontend
 
@@ -241,7 +224,7 @@ The My Appeals form includes an accessible Upload evidence control. It accepts u
 cd tars-backend && npm test
 ```
 
-Result: 11 files and 33 tests passed after the administration overview regression test was added. The test covers the effective, scheduled, and deactivated count predicates and the overview card mapping. Re-run before shipping any later changes.
+Result: 12 files passed, with 34 tests passed and one optional database integration test skipped in the standard run. The setup integration test was also run separately against a disposable local PostgreSQL database with `TARS_TEST_SETUP=1`: both tests in that file passed. It verified the full schema and demo counts, default officer assignment, owner licence, and a duplicate-free rerun. Re-run before shipping any later changes.
 
 Current tests are under `tars-backend/tests`:
 
@@ -256,6 +239,7 @@ Current tests are under `tars-backend/tests`:
 - `administration-violations.test.mjs`
 - `administration-overview.test.mjs`
 - `violation-category-removal.test.mjs`
+- `database-setup.test.mjs`
 
 ### Recent frontend validation
 
@@ -276,9 +260,9 @@ Result: typecheck, production build, and Prettier check passed for the recent wo
 ## Unfinished work and cautions
 
 1. **Production OTP:** replace simulated OTP delivery with a real provider, rate limiting, monitoring, and secure production handling.
-2. **Migration automation:** no package script applies migrations. Existing environments must apply all eight migrations in order. New databases may use `db/pgadmin-setup.sql` for the consolidated current schema without development data.
+2. **Existing database upgrades:** `db/pgadmin-setup.sql` is for a new local development database. Existing environments need their own upgrade process using the historical migrations as appropriate to their current state.
 3. **E2E testing:** no browser-level suite is present. Add Playwright/Cypress tests for login, owner OTP, manager appeal decisions, and fixed sidebar behavior.
-4. **Officer evidence and document data:** the officer workflow is implemented, but no document-verification provider is integrated. Populate `vehicle_documents` through a trusted source or future provider adapter; uploaded evidence remains PostgreSQL `BYTEA` in the present capped development workflow.
+4. **Officer evidence and document data:** the officer workflow is implemented and the setup includes four sample vehicle documents, but no live document-verification provider is integrated. Populate production `vehicle_documents` through a trusted source or future provider adapter; uploaded evidence remains PostgreSQL `BYTEA` in the present capped development workflow.
 5. **Evidence storage:** uploaded evidence is currently stored in PostgreSQL as `BYTEA` and sent as base64 JSON. This is appropriate for the present capped development workflow; assess object storage, malware scanning, retention policy, and upload streaming before production use.
 6. **Seeds:** development seed files must not be applied blindly to production.
 7. **Working tree:** preserve user changes. Never use `git reset --hard`, `git checkout --`, force push, or other destructive operations without explicit approval.
