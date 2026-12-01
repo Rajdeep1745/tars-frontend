@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "nodemon --watch next.config.ts --watch .env --watch .env.local --ext ts,env --exec \"next dev\"",
+    "both": "concurrently --kill-others-on-fail --names frontend,backend --prefix-colors cyan,magenta \"npm run dev\" \"npm --prefix ../tars-backend run dev\"",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -25,6 +26,8 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.0",
+    "concurrently": "^10.0.7",
+    "nodemon": "^3.1.14",
     "postcss": "^8.4.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^3.4.0",

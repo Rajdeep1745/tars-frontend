@@ -2,8 +2,14 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPenToSquare, faTrash } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowRight,
+  faPenToSquare,
+  faTrash,
+  faUserTie,
+} from "@fortawesome/free-solid-svg-icons";
 import { api, ApiError } from "@/lib/api";
+import { useAlert } from "@/components/alert-provider";
 
 type Violation = {
   id: string;
@@ -16,15 +22,25 @@ type Violation = {
   effectiveFrom: string;
   fineStatus: "active" | "scheduled" | null;
 };
-type Area = { id: string; name: string; code: string; isActive: boolean };
+type Area = {
+  id: string;
+  name: string;
+  address: string;
+  isActive: boolean;
+  assignedManagers: {
+    id: string;
+    name: string;
+    status: "active" | "scheduled";
+  }[];
+};
 type Manager = {
   id: string;
   name: string;
-  email: string;
-  isActive: boolean;
+  mobile: string;
   area: string;
   areaId: string | null;
-  temporaryPassword?: string;
+  activeFrom: string | null;
+  status: "active" | "scheduled" | "unassigned";
 };
 type Audit = {
   id: string;
@@ -34,6 +50,7 @@ type Audit = {
   createdAt: string;
 };
 type Overview = {
+  assignmentSummary: { assigned: string; scheduled: string };
   metrics: { label: string; value: string; detail: string }[];
   recentAudit: Audit[];
 };
@@ -42,6 +59,8 @@ type ModalState =
   | { kind: "edit-violation"; item: Violation }
   | { kind: "confirm-violation-status"; item: Violation }
   | { kind: "create-manager" }
+  | { kind: "create-area" }
+  | { kind: "edit-area"; item: Area }
   | { kind: "assign-manager" }
   | { kind: "delete-manager"; item: Manager }
   | { kind: "edit-manager-area"; item: Manager }
@@ -49,6 +68,7 @@ type ModalState =
 const tabs = [
   "Overview",
   "Violation types",
+  "Areas",
   "Area managers",
   "Audit trail",
 ] as const;
@@ -71,7 +91,6 @@ const adminShellClass = `min-h-dvh bg-[var(--color-cream-50)] text-[var(--color-
   [&_.admin-metrics]:my-[34px] [&_.admin-metrics]:grid [&_.admin-metrics]:gap-3.5 [&_.admin-metrics]:md:grid-cols-2 [&_.admin-metrics]:xl:grid-cols-4 [&_.admin-metrics_article]:min-h-[135px] [&_.admin-metrics_article]:rounded-[14px] [&_.admin-metrics_article]:border [&_.admin-metrics_article]:border-[var(--color-border)] [&_.admin-metrics_article]:bg-[linear-gradient(135deg,#fff_0%,#b9e4e8_100%)] [&_.admin-metrics_article]:p-5 [&_.admin-metrics_article]:shadow-sm [&_.admin-metrics_article:nth-child(2)]:bg-[linear-gradient(135deg,#fff_0%,#167d8d30_100%)] [&_.admin-metrics_span]:block [&_.admin-metrics_span]:text-[15px] [&_.admin-metrics_span]:text-[var(--color-muted)] [&_.admin-metrics_strong]:my-2 [&_.admin-metrics_strong]:block [&_.admin-metrics_strong]:font-serif [&_.admin-metrics_strong]:text-[31px] [&_.admin-metrics_strong]:text-[var(--color-wine-900)] [&_.admin-metrics_small]:block [&_.admin-metrics_small]:text-[15px] [&_.admin-metrics_small]:text-[var(--color-muted)]
   [&_.admin-panel]:mt-[22px] [&_.admin-panel]:rounded-[15px] [&_.admin-panel]:border [&_.admin-panel]:border-[var(--color-border)] [&_.admin-panel]:bg-white [&_.admin-panel]:p-[25px] [&_.admin-panel]:shadow-sm [&_.admin-panel-head]:flex [&_.admin-panel-head]:items-start [&_.admin-panel-head]:justify-between [&_.admin-panel_h2]:mt-2 [&_.admin-panel_h2]:font-serif [&_.admin-panel_h2]:text-[25px] [&_.admin-panel_h2]:font-semibold [&_.admin-panel_h2]:tracking-[-0.04em] [&_.admin-panel_h2]:text-[var(--color-wine-900)]
   [&_.admin-toolbar]:my-[34px] [&_.admin-toolbar]:flex [&_.admin-toolbar]:items-start [&_.admin-toolbar]:justify-between [&_.admin-toolbar]:gap-5 [&_.admin-toolbar_h2]:m-0 [&_.admin-toolbar_h2]:font-serif [&_.admin-toolbar_h2]:text-[25px] [&_.admin-toolbar_h2]:font-semibold [&_.admin-toolbar_h2]:text-[var(--color-wine-900)] [&_.admin-toolbar_p]:mt-2 [&_.admin-toolbar_p]:text-[15px] [&_.admin-toolbar_p]:text-[#765566] [&_.admin-primary]:rounded-lg [&_.admin-primary]:bg-[var(--color-wine-900)] [&_.admin-primary]:px-3.5 [&_.admin-primary]:py-[11px] [&_.admin-primary]:text-[15px] [&_.admin-primary]:font-bold [&_.admin-primary]:text-white [&_.admin-primary:hover]:bg-[var(--color-wine-800)] [&_.admin-secondary]:rounded-lg [&_.admin-secondary]:border [&_.admin-secondary]:border-[var(--color-border)] [&_.admin-secondary]:bg-white [&_.admin-secondary]:px-3.5 [&_.admin-secondary]:py-[11px] [&_.admin-secondary]:text-[15px] [&_.admin-secondary]:font-bold [&_.admin-secondary]:text-[var(--color-wine-900)] [&_.toolbar-buttons]:flex [&_.toolbar-buttons]:gap-2
-  [&_.admin-notice]:mt-[22px] [&_.admin-notice]:rounded-lg [&_.admin-notice]:p-3 [&_.admin-notice]:text-[15px] [&_.admin-notice.success]:border [&_.admin-notice.success]:border-[#8cd4a9] [&_.admin-notice.success]:bg-[#e9f8ed] [&_.admin-notice.success]:text-[#155934] [&_.admin-notice.error]:border [&_.admin-notice.error]:border-[#f2a49d] [&_.admin-notice.error]:bg-[#fff0ef] [&_.admin-notice.error]:text-[#8d1d1d]
   [&_.admin-action-grid]:mt-5 [&_.admin-action-grid]:grid [&_.admin-action-grid]:gap-3 [&_.admin-action-grid]:md:grid-cols-3 [&_.admin-action-grid_button]:min-h-[145px] [&_.admin-action-grid_button]:rounded-xl [&_.admin-action-grid_button]:border [&_.admin-action-grid_button]:border-[var(--color-border)] [&_.admin-action-grid_button]:bg-[linear-gradient(135deg,#fff,#b9e4e8)] [&_.admin-action-grid_button]:p-[19px] [&_.admin-action-grid_button]:text-left [&_.admin-action-grid_button]:text-[var(--color-wine-900)] [&_.admin-action-grid_button:hover]:border-[var(--color-rose-500)] [&_.admin-action-grid_span]:block [&_.admin-action-grid_span]:text-xl [&_.admin-action-grid_strong]:my-2 [&_.admin-action-grid_strong]:block [&_.admin-action-grid_strong]:font-serif [&_.admin-action-grid_strong]:text-[17px] [&_.admin-action-grid_p]:m-0 [&_.admin-action-grid_p]:text-[15px] [&_.admin-action-grid_p]:text-[var(--color-muted)]
   [&_.table-panel]:overflow-x-auto [&_.table-panel]:p-0 [&_.table-panel_table]:min-w-[730px] [&_.table-panel_table]:w-full [&_.table-panel_table]:border-collapse [&_.table-panel_th]:bg-[var(--color-blush-300)] [&_.table-panel_th]:px-5 [&_.table-panel_th]:py-[15px] [&_.table-panel_th]:text-left [&_.table-panel_th]:text-[15px] [&_.table-panel_th]:uppercase [&_.table-panel_th]:tracking-[0.1em] [&_.table-panel_th]:text-[var(--color-wine-950)] [&_.table-panel_td]:border-t [&_.table-panel_td]:border-[var(--color-border)] [&_.table-panel_td]:px-5 [&_.table-panel_td]:py-[18px] [&_.table-panel_td]:text-[15px] [&_.table-panel_td]:text-[var(--color-ink)] [&_.table-panel_td_small]:mt-1 [&_.table-panel_td_small]:block [&_.table-panel_td_small]:max-w-[350px] [&_.table-panel_td_small]:text-[15px] [&_.table-panel_td_small]:text-[var(--color-muted)] [&_.status]:inline-block [&_.status]:rounded-full [&_.status]:px-2 [&_.status]:py-1 [&_.status]:text-[15px] [&_.status]:font-bold [&_.status.active]:bg-[#e5f8eb] [&_.status.active]:text-[#14643c] [&_.status.inactive]:bg-[#ffe9e6] [&_.status.inactive]:text-[#8d1d1d] [&_.row-actions]:flex [&_.row-actions]:gap-2.5 [&_.admin-row-action]:text-[15px] [&_.admin-row-action]:font-bold [&_.admin-row-action]:text-[var(--color-ink)] [&_.admin-row-action.danger]:text-[var(--color-danger)]
   [&_.admin-form]:mb-5 [&_.admin-form]:grid [&_.admin-form]:gap-3.5 [&_.admin-form]:rounded-[13px] [&_.admin-form]:border [&_.admin-form]:border-[var(--color-border)] [&_.admin-form]:bg-[linear-gradient(120deg,#fff9ee,#fff)] [&_.admin-form]:p-5 [&_.admin-form]:md:grid-cols-2 [&_.admin-form]:xl:grid-cols-3 [&_.admin-form.compact]:xl:grid-cols-4 [&_.admin-form_label]:text-[15px] [&_.admin-form_label]:font-bold [&_.admin-form_label]:text-[#674256] [&_.admin-form_input]:mt-2 [&_.admin-form_input]:w-full [&_.admin-form_input]:rounded-lg [&_.admin-form_input]:border [&_.admin-form_input]:border-[#bd557955] [&_.admin-form_input]:p-2.5 [&_.admin-form_input]:focus-visible:ring-2 [&_.admin-form_input]:focus-visible:ring-[var(--color-rose-500)]/30 [&_.admin-form_select]:mt-2 [&_.admin-form_select]:w-full [&_.admin-form_select]:rounded-lg [&_.admin-form_select]:border [&_.admin-form_select]:border-[#bd557955] [&_.admin-form_select]:p-2.5 [&_.form-hint]:self-center [&_.form-hint]:text-[15px] [&_.form-hint]:leading-relaxed [&_.form-hint]:text-[#765566]
@@ -82,16 +101,19 @@ const adminShellClass = `min-h-dvh bg-[var(--color-cream-50)] text-[var(--color-
 
 export function AdminConsole() {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const [tab, setTab] = useState<Tab>("Overview");
   const [overview, setOverview] = useState<Overview>();
   const [violations, setViolations] = useState<Violation[]>([]);
   const [managers, setManagers] = useState<Manager[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
-  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<ModalState>(null);
+  useEffect(() => {
+    if (error) showAlert("danger", error);
+  }, [error, showAlert]);
   const reload = async () => {
     setLoading(true);
     try {
@@ -117,22 +139,31 @@ export function AdminConsole() {
     reload();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
-    router.replace("/");
+    try {
+      await api("/auth/logout", { method: "POST" });
+      showAlert("danger", "You have logged out.");
+      router.replace("/");
+    } catch (err) {
+      showAlert(
+        "danger",
+        err instanceof ApiError ? err.message : "Could not log out.",
+      );
+    }
   }
   async function post(path: string, body: unknown, successMessage: string) {
     setError("");
-    setNotice("");
     try {
       await api(path, { method: "POST", body: JSON.stringify(body) });
-      setNotice(successMessage);
+      showAlert("success", successMessage);
       await reload();
+      return true;
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
           : "We could not save that change.",
       );
+      return false;
     }
   }
   async function updateViolationStatus(item: Violation) {
@@ -142,7 +173,8 @@ export function AdminConsole() {
         method: "PATCH",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
-      setNotice(
+      showAlert(
+        item.isActive ? "danger" : "success",
         item.isActive
           ? "Violation type deactivated. Historic challans remain unchanged."
           : "Violation type reactivated and made available to officers.",
@@ -159,10 +191,9 @@ export function AdminConsole() {
   }
   async function patch(path: string, body: unknown, message: string) {
     setError("");
-    setNotice("");
     try {
       await api(path, { method: "PATCH", body: JSON.stringify(body) });
-      setNotice(message);
+      showAlert("success", message);
       setModal(null);
       await reload();
     } catch (err) {
@@ -177,7 +208,10 @@ export function AdminConsole() {
     setError("");
     try {
       await api(`/admin/area-managers/${id}`, { method: "DELETE" });
-      setNotice("Area manager account and active area assignments removed.");
+      showAlert(
+        "danger",
+        "Area manager account removed. Access has been revoked.",
+      );
       setModal(null);
       await reload();
     } catch (err) {
@@ -185,6 +219,24 @@ export function AdminConsole() {
         err instanceof ApiError
           ? err.message
           : "We could not remove that account.",
+      );
+    }
+  }
+  async function removeManagerAssignment(id: string) {
+    setError("");
+    try {
+      await api(`/admin/area-manager-assignments/${id}`, { method: "DELETE" });
+      showAlert(
+        "danger",
+        "Area assignment removed. The manager account was retained.",
+      );
+      setModal(null);
+      await reload();
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "We could not remove that assignment.",
       );
     }
   }
@@ -228,11 +280,10 @@ export function AdminConsole() {
         </button>
       </aside>
       <main className="admin-main">
-        {notice && <div className="admin-notice success">{notice}</div>}
-        {error && <div className="admin-notice error">{error}</div>}
         {tab === "Overview" && (
           <OverviewPanel
             metrics={overview?.metrics ?? []}
+            assignmentSummary={overview?.assignmentSummary}
             audit={overview?.recentAudit ?? []}
             setTab={setTab}
           />
@@ -257,6 +308,13 @@ export function AdminConsole() {
             onDelete={(item) => setModal({ kind: "delete-manager", item })}
           />
         )}
+        {tab === "Areas" && (
+          <AreasPanel
+            areas={areas}
+            onCreate={() => setModal({ kind: "create-area" })}
+            onEdit={(item) => setModal({ kind: "edit-area", item })}
+          />
+        )}
         {tab === "Audit trail" && <AuditPanel audit={audit} />}
       </main>
       {modal?.kind === "edit-violation" && (
@@ -270,7 +328,7 @@ export function AdminConsole() {
                 method: "PATCH",
                 body: JSON.stringify(value),
               });
-              setNotice("Violation type and fine amount updated.");
+              showAlert("success", "Violation type and fine amount updated.");
               setModal(null);
               await reload();
             } catch (err) {
@@ -293,7 +351,8 @@ export function AdminConsole() {
                 method: "POST",
                 body: JSON.stringify(value),
               });
-              setNotice(
+              showAlert(
+                "success",
                 "Violation type created and made available to officers.",
               );
               setModal(null);
@@ -319,12 +378,31 @@ export function AdminConsole() {
         <CreateManagerModal
           areas={areas}
           onClose={() => setModal(null)}
-          onSave={(value) =>
-            post(
+          onSave={async (value) => {
+            const saved = await post(
               "/admin/area-managers",
               value,
               "Area manager account created and assigned. They can sign in immediately using the Staff portal.",
-            ).then(() => setModal(null))
+            );
+            if (saved) setModal(null);
+          }}
+        />
+      )}
+      {modal?.kind === "create-area" && (
+        <AreaFormModal
+          onClose={() => setModal(null)}
+          onSave={async (value) => {
+            const saved = await post("/admin/areas", value, "Area created.");
+            if (saved) setModal(null);
+          }}
+        />
+      )}
+      {modal?.kind === "edit-area" && (
+        <AreaFormModal
+          item={modal.item}
+          onClose={() => setModal(null)}
+          onSave={(value) =>
+            patch(`/admin/areas/${modal.item.id}`, value, "Area updated.")
           }
         />
       )}
@@ -333,13 +411,14 @@ export function AdminConsole() {
           managers={managers}
           areas={areas}
           onClose={() => setModal(null)}
-          onSave={(value) =>
-            post(
+          onSave={async (value) => {
+            const saved = await post(
               "/admin/area-manager-assignments",
               value,
-              "Area assignment saved and applied immediately.",
-            ).then(() => setModal(null))
-          }
+              "Area assignment saved. Its status follows the start date.",
+            );
+            if (saved) setModal(null);
+          }}
         />
       )}
       {modal?.kind === "delete-manager" && (
@@ -354,13 +433,14 @@ export function AdminConsole() {
           item={modal.item}
           areas={areas}
           onClose={() => setModal(null)}
+          onRemove={() => removeManagerAssignment(modal.item.id)}
           onSave={async (value) => {
-            await post(
+            const saved = await post(
               "/admin/area-manager-assignments",
               value,
-              "Area assignment updated and applied immediately.",
+              "Area assignment updated. Its status follows the start date.",
             );
-            setModal(null);
+            if (saved) setModal(null);
           }}
         />
       )}
@@ -370,78 +450,145 @@ export function AdminConsole() {
 
 function OverviewPanel({
   metrics,
+  assignmentSummary,
   audit,
   setTab,
 }: {
   metrics: Overview["metrics"];
+  assignmentSummary?: Overview["assignmentSummary"];
   audit: Audit[];
   setTab: (tab: Tab) => void;
 }) {
+  const valueFor = (label: string) =>
+    metrics.find((metric) => metric.label === label)?.value ?? "0";
+
   return (
-    <>
-      <header className="mb-8">
-        <h1 className="font-serif text-[32px] font-semibold tracking-tight text-[var(--color-wine-900)]">
+    <div className="space-y-7">
+      <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-7">
+        <p className="text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-rose-700)]">
+          Administration workspace
+        </p>
+        <h1 className="font-serif text-[38px] font-semibold tracking-tight text-[var(--color-wine-950)] sm:text-[44px]">
           Overview
         </h1>
+        <p className="max-w-2xl text-[16px] leading-7 text-[var(--color-muted)]">
+          Keep violation policy current, maintain area coverage, and review the
+          latest administrative changes.
+        </p>
       </header>
-      <section className="admin-metrics">
-        {metrics.map((metric) => (
-          <article key={metric.label}>
-            <span>{metric.label}</span>
-            <strong>{metric.value}</strong>
-            <small className="text-[15px]">{metric.detail}</small>
-          </article>
-        ))}
-      </section>
-      <section className="admin-panel">
-        <div className="admin-panel-head">
-          <div>
-            <p className="admin-kicker">Administration tools</p>
-            <h2>Safely manage system policy</h2>
-          </div>
-        </div>
-        <div className="admin-action-grid">
-          {[
-            [
-              "Violation types",
-              "Manage violations and their effective-dated fine amounts.",
-            ],
-            [
-              "Area managers",
-              "Provision managers and assign their jurisdiction.",
-            ],
-          ].map(([name, detail]) => (
-            <button key={name} onClick={() => setTab(name as Tab)}>
-              <span>↗</span>
-              <strong>{name}</strong>
-              <p>{detail}</p>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+        <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white shadow-[0_14px_36px_#0b2d3f0a]">
+          <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
+            <div>
+              <p className="mb-5 text-[15px] font-bold uppercase tracking-[0.14em] text-[var(--color-rose-700)]">
+                Violation catalogue
+              </p>
+              <div className="flex items-baseline gap-3">
+                <strong className="font-serif text-[64px] font-semibold leading-none text-[var(--color-wine-950)]">
+                  {valueFor("Active violation types")}
+                </strong>
+                <span className="text-[16px] font-semibold text-[var(--color-wine-900)]">
+                  active types
+                </span>
+              </div>
+              <p className="mt-4 max-w-md text-[15px] leading-6 text-[var(--color-muted)]">
+                Available to officers for new e-challans today.
+              </p>
+            </div>
+            <button
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--color-wine-900)] px-4 py-2.5 text-[15px] font-bold text-white transition hover:bg-[var(--color-wine-800)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
+              onClick={() => setTab("Violation types")}
+            >
+              Manage types
+              <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      </section>
-      <section className="admin-panel">
-        <div className="admin-panel-head">
+          </div>
+          <div className="grid border-t border-[var(--color-border)] bg-[var(--color-cream-50)] sm:grid-cols-2">
+            <div className="border-b border-[var(--color-border)] p-6 sm:border-b-0 sm:border-r">
+              <strong className="block font-serif text-[30px] text-[var(--color-wine-900)]">
+                {valueFor("Scheduled violation types")}
+              </strong>
+              <span className="text-[15px] font-semibold text-[var(--color-ink)]">
+                Scheduled
+              </span>
+              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                Effective on a future date
+              </p>
+            </div>
+            <div className="p-6">
+              <strong className="block font-serif text-[30px] text-[var(--color-wine-900)]">
+                {valueFor("Deactivated violation types")}
+              </strong>
+              <span className="text-[15px] font-semibold text-[var(--color-ink)]">
+                Deactivated
+              </span>
+              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                Unavailable for new challans
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col justify-between rounded-2xl bg-[linear-gradient(155deg,var(--color-wine-950),var(--color-wine-900)_65%,var(--color-rose-700))] p-6 text-white shadow-[0_18px_36px_#0b2d3f24] sm:p-8">
           <div>
-            <p className="admin-kicker">Recent activity</p>
-            <h2>Audit timeline</h2>
+            <span className="grid size-12 place-items-center rounded-xl bg-white/15 text-[20px] text-[var(--color-cream-100)]">
+              <FontAwesomeIcon icon={faUserTie} aria-hidden="true" />
+            </span>
+            <p className="mt-8 text-[15px] font-bold uppercase tracking-[0.14em] text-[var(--color-blush-300)]">
+              Manager accounts
+            </p>
+            <div className="mt-4 flex items-baseline gap-3">
+              <strong className="font-serif text-[64px] font-semibold leading-none">
+                {assignmentSummary?.assigned ?? "0"}
+              </strong>
+              <span className="text-[16px] font-semibold">
+                assigned managers
+              </span>
+            </div>
+            <p className="mt-5 max-w-sm text-[15px] leading-6 text-white/80">
+              {assignmentSummary?.scheduled ?? "0"} scheduled for a future date.
+              Review and update the areas assigned to manager accounts.
+            </p>
           </div>
           <button
-            className="admin-text-link"
+            className="mt-8 inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-white/40 px-4 py-2.5 text-[15px] font-bold transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            onClick={() => setTab("Area managers")}
+          >
+            Manage area managers
+            <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
+          </button>
+        </section>
+      </div>
+
+      <section className="rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-[0_14px_36px_#0b2d3f0a] sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-5">
+          <div>
+            <p className="text-[15px] font-bold uppercase tracking-[0.14em] text-[var(--color-rose-700)]">
+              Recent activity
+            </p>
+            <h2 className="mt-2 font-serif text-[27px] font-semibold text-[var(--color-wine-900)]">
+              Administration log
+            </h2>
+          </div>
+          <button
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] font-bold text-[var(--color-rose-700)] transition hover:bg-[var(--color-cream-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
             onClick={() => setTab("Audit trail")}
           >
-            View all
+            View full log
+            <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
           </button>
         </div>
         {audit.length ? (
           <AuditList audit={audit} />
         ) : (
-          <p className="admin-empty">
+          <p className="py-7 text-[15px] text-[var(--color-muted)]">
             Configuration changes will appear here with their actor and
             timestamp.
           </p>
         )}
       </section>
-    </>
+    </div>
   );
 }
 function ViolationsPanel({
@@ -545,6 +692,101 @@ function ViolationsPanel({
     </>
   );
 }
+function AreasPanel({
+  areas,
+  onCreate,
+  onEdit,
+}: {
+  areas: Area[];
+  onCreate: () => void;
+  onEdit: (area: Area) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-6">
+        <div>
+          <p className="text-[15px] font-bold uppercase tracking-[0.14em] text-[var(--color-rose-700)]">
+            Jurisdictions
+          </p>
+          <h1 className="mt-2 font-serif text-[36px] font-semibold text-[var(--color-wine-950)]">
+            Areas
+          </h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-6 text-[var(--color-muted)]">
+            Maintain area names, addresses, and availability for manager
+            assignments.
+          </p>
+        </div>
+        <button className="admin-primary min-h-11" onClick={onCreate}>
+          + Add area
+        </button>
+      </header>
+      {areas.length ? (
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {areas.map((area) => (
+            <article
+              key={area.id}
+              className="rounded-2xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff,#d9f1f3)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="font-serif text-[21px] font-semibold leading-tight text-[var(--color-wine-950)]">
+                    {area.name}
+                  </h2>
+                  <span
+                    className={
+                      area.isActive
+                        ? "mt-2 inline-block rounded-full bg-green-50 px-3 py-1 text-[15px] font-bold text-green-800"
+                        : "mt-2 inline-block rounded-full bg-red-50 px-3 py-1 text-[15px] font-bold text-red-800"
+                    }
+                  >
+                    {area.isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                <button
+                  className="admin-secondary min-h-11"
+                  onClick={() => onEdit(area)}
+                  aria-label={`Edit ${area.name}`}
+                >
+                  Edit
+                </button>
+              </div>
+              <div className="mt-5 grid gap-4 border-t border-[var(--color-border)] pt-4 text-[15px] sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
+                <div className="min-w-0">
+                  <p className="font-bold uppercase text-[var(--color-muted)]">
+                    Address
+                  </p>
+                  <p className="mt-1 break-words leading-6 text-[var(--color-wine-900)]">
+                    {area.address || "Not added yet"}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold uppercase text-[var(--color-muted)]">
+                    Manager
+                  </p>
+                  <p className="mt-1 break-words leading-6 text-[var(--color-wine-900)]">
+                    {area.assignedManagers.length
+                      ? area.assignedManagers[0].name
+                      : "Unassigned"}
+                  </p>
+                  {area.assignedManagers[0] && (
+                    <p className="font-semibold capitalize text-[var(--color-rose-700)]">
+                      {area.assignedManagers[0].status}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-[var(--color-border)] bg-white p-8 text-[15px] text-[var(--color-muted)]">
+          No areas have been added yet.
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ManagersPanel({
   managers,
   areas,
@@ -566,8 +808,8 @@ function ManagersPanel({
         <div>
           <h2>Area manager accounts</h2>
           <p>
-            Provision credentials and immediately assign each manager to an
-            active jurisdiction.
+            Review current assignments, clear outdated records, and assign each
+            area to one manager.
           </p>
         </div>
         <div className="toolbar-buttons">
@@ -579,41 +821,107 @@ function ManagersPanel({
           </button>
         </div>
       </section>
-      <section className="manager-grid">
+      {areas.some((area) => (area.assignedManagers?.length ?? 0) > 1) && (
+        <section className="admin-panel">
+          <h3 className="text-[18px] font-bold text-[var(--color-wine-900)]">
+            Areas with multiple open assignments
+          </h3>
+          <p className="mt-2 text-[15px] text-[var(--color-muted)]">
+            Remove stale assignments before applying the new database uniqueness
+            rule.
+          </p>
+          <ul className="mt-3 space-y-2 text-[15px]">
+            {areas
+              .filter((area) => (area.assignedManagers?.length ?? 0) > 1)
+              .map((area) => (
+                <li key={area.id}>
+                  <strong>{area.name}:</strong>{" "}
+                  {area.assignedManagers
+                    .map((manager) => manager.name)
+                    .join(", ")}
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+      <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {managers.map((manager) => (
-          <article key={manager.id}>
-            <div className="manager-card-actions">
-              <button
-                className="manager-edit"
-                aria-label={`Edit ${manager.name} area`}
-                onClick={() => onEditArea(manager)}
-              >
-                <FontAwesomeIcon icon={faPenToSquare} aria-hidden="true" />
-              </button>
-              <button
-                className="manager-delete"
-                aria-label={`Remove ${manager.name}`}
-                onClick={() => onDelete(manager)}
-              >
-                <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
-              </button>
+          <article
+            key={manager.id}
+            className="rounded-2xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff,#d9f1f3)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--color-wine-950),var(--color-rose-500))] text-[15px] font-bold text-white">
+                  {manager.name
+                    .split(" ")
+                    .map((part) => part[0])
+                    .slice(0, 2)
+                    .join("")}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate font-serif text-[20px] font-bold text-[var(--color-wine-900)]">
+                    {manager.name}
+                  </h3>
+                  <p className="text-[15px] text-[var(--color-muted)]">
+                    {manager.mobile}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button
+                  className="grid size-11 place-items-center rounded-full border border-[var(--color-border)] bg-white text-[var(--color-wine-900)] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
+                  aria-label={`Edit ${manager.name} area`}
+                  onClick={() => onEditArea(manager)}
+                >
+                  <FontAwesomeIcon icon={faPenToSquare} aria-hidden="true" />
+                </button>
+                <button
+                  className="grid size-11 place-items-center rounded-full border border-red-200 bg-red-50 text-[var(--color-danger)] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)]"
+                  aria-label={`Remove ${manager.name}`}
+                  onClick={() => onDelete(manager)}
+                >
+                  <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="manager-avatar">
-              {manager.name
-                .split(" ")
-                .map((part) => part[0])
-                .slice(0, 2)
-                .join("")}
-            </div>
-            <h3>{manager.name}</h3>
-            <p>{manager.email}</p>
-            <div className="manager-area">
-              <small className="text-[15px]">Assigned area</small>
-              <strong>{manager.area}</strong>
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-[var(--color-border)] pt-4">
+              <div>
+                <p className="text-[15px] font-semibold uppercase text-[var(--color-muted)]">
+                  Assigned area
+                </p>
+                <strong className="mt-1 block font-serif text-[18px] text-[var(--color-wine-900)]">
+                  {manager.area}
+                </strong>
+              </div>
+              <p className="text-[15px] text-[var(--color-muted)]">
+                {manager.activeFrom ? (
+                  <>
+                    <span
+                      className={
+                        manager.status === "scheduled"
+                          ? "font-bold text-[var(--color-rose-700)]"
+                          : "font-bold text-[var(--color-success)]"
+                      }
+                    >
+                      {manager.status === "scheduled" ? "Scheduled" : "Active"}
+                    </span>{" "}
+                    from {formatDate(manager.activeFrom)}
+                  </>
+                ) : (
+                  "Ready to assign"
+                )}
+              </p>
             </div>
           </article>
         ))}
       </section>
+      {!managers.length && (
+        <div className="admin-panel text-[15px] text-[var(--color-muted)]">
+          No area managers are available. Create an account to assign a
+          jurisdiction.
+        </div>
+      )}
     </>
   );
 }
@@ -823,87 +1131,239 @@ function ConfirmDeleteModal({
 }: {
   item: Manager;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<void>;
 }) {
+  const [busy, setBusy] = useState(false);
+  const confirm = async () => {
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <ModalFrame title="Remove area manager" onClose={onClose}>
       <div className="confirm-content">
         <p>
-          Remove <strong>{item.name}</strong> and their active area assignment?
-          This account will no longer be able to sign in.
+          Permanently delete <strong>{item.name}</strong> and their area and
+          officer assignments? Audit events will remain available.
         </p>
         <div className="modal-actions">
           <button className="admin-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="admin-danger" onClick={onConfirm}>
-            Remove account
+          <button className="admin-danger" onClick={confirm} disabled={busy}>
+            {busy ? "Removing…" : "Remove account"}
           </button>
         </div>
       </div>
     </ModalFrame>
   );
 }
+function AreaAssignments({ areas }: { areas: Area[] }) {
+  const assigned = areas.filter((area) => area.assignedManagers?.length);
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-cream-50)] p-3 text-[15px] leading-6 text-[var(--color-ink)]">
+      <strong className="block">Current area assignments</strong>
+      {assigned.length ? (
+        <ul className="mt-1 space-y-1">
+          {assigned.map((area) => (
+            <li key={area.id}>
+              {area.name}:{" "}
+              {area.assignedManagers.map((manager) => manager.name).join(", ")}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-[var(--color-muted)]">No areas are assigned.</p>
+      )}
+    </div>
+  );
+}
+
+function AreaFormModal({
+  item,
+  onClose,
+  onSave,
+}: {
+  item?: Area;
+  onClose: () => void;
+  onSave: (value: {
+    name: string;
+    address: string;
+    isActive: boolean;
+  }) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    try {
+      await onSave({
+        name: String(form.get("name")),
+        address: String(form.get("address")),
+        isActive: form.get("status") === "active",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ModalFrame title={item ? "Edit area" : "Add area"} onClose={onClose}>
+      <form className="modal-form" onSubmit={submit}>
+        <label>
+          Area name
+          <input
+            name="name"
+            defaultValue={item?.name ?? ""}
+            maxLength={100}
+            required
+          />
+        </label>
+        <label>
+          Address
+          <textarea
+            name="address"
+            defaultValue={item?.address ?? ""}
+            minLength={5}
+            maxLength={300}
+            rows={3}
+            required
+            className="mt-2 w-full rounded-lg border border-[var(--color-border)] p-3 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
+          />
+        </label>
+        <label>
+          Status
+          <select
+            name="status"
+            defaultValue={item?.isActive === false ? "inactive" : "active"}
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <p className="form-hint">
+          Only active areas can receive new manager assignments. Existing
+          assignments stay reserved if an area is made inactive.
+        </p>
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="admin-secondary"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button className="admin-primary" disabled={busy}>
+            {busy ? "Saving…" : item ? "Save area" : "Add area"}
+          </button>
+        </div>
+      </form>
+    </ModalFrame>
+  );
+}
+
 function EditManagerAreaModal({
   item,
   areas,
   onClose,
+  onRemove,
   onSave,
 }: {
   item: Manager;
   areas: Area[];
   onClose: () => void;
+  onRemove: () => Promise<void>;
   onSave: (value: {
     managerId: string;
     areaId: string;
     activeFrom: string;
-  }) => void;
+  }) => Promise<void>;
 }) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const [busy, setBusy] = useState(false);
+  const availableAreas = areas.filter(
+    (area) => area.isActive && !area.assignedManagers?.length,
+  );
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSave({
-      managerId: item.id,
-      areaId: String(form.get("areaId")),
-      activeFrom: String(form.get("activeFrom")),
-    });
+    setBusy(true);
+    try {
+      await onSave({
+        managerId: item.id,
+        areaId: String(form.get("areaId")),
+        activeFrom: String(form.get("activeFrom")),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await onRemove();
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <ModalFrame title="Edit assigned area" onClose={onClose}>
       <form className="modal-form" onSubmit={submit}>
         <p className="form-hint">
-          Updating <strong>{item.name}</strong>. Only the area assignment can be
-          changed here.
+          Choose a new area for <strong>{item.name}</strong>, or remove the
+          assignment. An unassigned manager cannot sign in until assigned again.
         </p>
-        <label>
-          Assigned area
-          <select name="areaId" defaultValue={item.areaId ?? ""} required>
-            <option value="" disabled>
-              Select an area
-            </option>
-            {areas
-              .filter((area) => area.isActive)
-              .map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.name}
+        {
+          <>
+            <label>
+              New area
+              <select name="areaId" defaultValue="" required>
+                <option value="" disabled>
+                  Select an unassigned area
                 </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Active from
-          <input
-            name="activeFrom"
-            type="date"
-            defaultValue={new Date().toISOString().slice(0, 10)}
-            required
-          />
-        </label>
+                {availableAreas.map((area) => (
+                  <option key={area.id} value={area.id}>
+                    {area.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Active from
+              <input
+                name="activeFrom"
+                type="date"
+                defaultValue={new Date().toISOString().slice(0, 10)}
+                required
+              />
+            </label>
+          </>
+        }
         <div className="modal-actions">
+          {item.areaId && (
+            <button
+              type="button"
+              className="admin-secondary mr-auto border-red-200 text-[var(--color-danger)]"
+              onClick={remove}
+              disabled={busy}
+            >
+              {busy ? "Working…" : "Remove assignment"}
+            </button>
+          )}
           <button type="button" className="admin-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="admin-primary">Save assignment</button>
+          {
+            <button
+              className="admin-primary"
+              disabled={busy || !availableAreas.length}
+            >
+              {busy ? "Saving…" : "Save assignment"}
+            </button>
+          }
         </div>
       </form>
     </ModalFrame>
@@ -980,20 +1440,17 @@ function CreateManagerModal({
 }: {
   areas: Area[];
   onClose: () => void;
-  onSave: (value: {
-    name: string;
-    email: string;
-    password: string;
-    areaId: string;
-  }) => void;
+  onSave: (value: { name: string; mobile: string; areaId: string }) => void;
 }) {
+  const availableAreas = areas.filter(
+    (area) => area.isActive && !area.assignedManagers?.length,
+  );
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     onSave({
       name: String(form.get("name")),
-      email: String(form.get("email")),
-      password: String(form.get("password")),
+      mobile: String(form.get("mobile")),
       areaId: String(form.get("areaId")),
     });
   };
@@ -1005,46 +1462,39 @@ function CreateManagerModal({
           <input name="name" required placeholder="Manager name" />
         </label>
         <label>
-          Work email
+          Mobile number
           <input
-            name="email"
-            type="email"
+            name="mobile"
+            type="tel"
+            inputMode="numeric"
+            pattern="[0-9]{10}"
+            maxLength={10}
             required
-            placeholder="manager@tars.local"
-          />
-        </label>
-        <label>
-          Initial password
-          <input
-            name="password"
-            type="password"
-            minLength={12}
-            autoComplete="new-password"
-            required
+            placeholder="10-digit mobile number"
           />
         </label>
         <label>
           Jurisdiction
           <select name="areaId" required>
             <option value="">Select an active area</option>
-            {areas
-              .filter((area) => area.isActive)
-              .map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.name}
-                </option>
-              ))}
+            {availableAreas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
           </select>
         </label>
-        <p className="form-hint">
-          Use a unique, secure password. TARS never returns or displays it after
-          account creation.
-        </p>
+        <AreaAssignments areas={areas} />
+        {!availableAreas.length && (
+          <p className="form-hint">No unassigned active areas are available.</p>
+        )}
         <div className="modal-actions">
           <button type="button" className="admin-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="admin-primary">Create account</button>
+          <button className="admin-primary" disabled={!availableAreas.length}>
+            Create account
+          </button>
         </div>
       </form>
     </ModalFrame>
@@ -1065,6 +1515,10 @@ function AssignManagerModal({
     activeFrom: string;
   }) => void;
 }) {
+  const availableManagers = managers;
+  const availableAreas = areas.filter(
+    (area) => area.isActive && !area.assignedManagers?.length,
+  );
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1080,7 +1534,7 @@ function AssignManagerModal({
         <label>
           Area manager
           <select name="managerId">
-            {managers.map((item) => (
+            {availableManagers.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -1090,15 +1544,18 @@ function AssignManagerModal({
         <label>
           Assigned area
           <select name="areaId">
-            {areas
-              .filter((item) => item.isActive)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
+            {availableAreas.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
           </select>
         </label>
+        {(!availableAreas.length || !availableManagers.length) && (
+          <p className="form-hint">
+            A manager account and an unassigned area are required.
+          </p>
+        )}
         <label>
           Active from
           <input
@@ -1112,7 +1569,12 @@ function AssignManagerModal({
           <button type="button" className="admin-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="admin-primary">Save assignment</button>
+          <button
+            className="admin-primary"
+            disabled={!availableAreas.length || !availableManagers.length}
+          >
+            Save assignment
+          </button>
         </div>
       </form>
     </ModalFrame>

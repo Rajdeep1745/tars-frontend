@@ -1,184 +1,17 @@
-# TARS Project Handover
+# TARS Frontend Handover
 
-## Scope and source of truth
+Reorganized on 30 November 2026 from the 18 November 2026 handover; later changes are noted explicitly. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve the existing staged changes in both repositories.
 
-This document reflects the current source tree as inspected on 18 November 2026.
+## Runtime
 
-- Frontend repository: `tars-frontend` (this document's repository)
-- Backend repository: sibling `tars-backend`
-- Active API base: `/api` (not `/api/v1`)
-
-Unconfirmed work is called out explicitly. Do not put credentials, connection strings, API keys, tokens, OTPs, or other secrets in this document or source control.
-
-## Runtime and commands
-
-| Area     | Stack                                            | Entry points                                        |
-| -------- | ------------------------------------------------ | --------------------------------------------------- |
-| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 3 | `src/app`, `src/features`, `src/lib/api.ts`         |
-| Backend  | Node.js, Express 5, Zod, `pg`, Vitest            | `src/index.js`, `src/app.js`, `src/modules`         |
-| Database | PostgreSQL and `pgcrypto`                        | `db/migrations`, `db/seeds`, `db/pgadmin-setup.sql` |
-
-Backend scripts:
+Next.js 15, React 19, TypeScript, Tailwind CSS 3. Entry points are `src/app`, `src/features`, and `src/lib/api.ts`. The frontend reads `NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:4000/api`. The active API base is `/api`.
 
 ```text
-npm run dev       # node src/index.js
-npm start         # node src/index.js
-npm test          # vitest run
-```
-
-Frontend scripts:
-
-```text
-npm run dev       # next dev
+npm run dev
 npm run build
 npm start
-npm run typecheck # tsc --noEmit
+npm run typecheck
 ```
-
-Backend variable names in `.env.example`: `PORT`, `HOST`, `WEB_ORIGIN`, `SESSION_SECRET`, `DATABASE_URL`, and `PAYMENT_SIMULATOR_SECRET`.
-
-`dotenv` is loaded before repositories are required in `src/index.js` and `src/app.js`. `src/shared/db.js#requireDatabase()` requires a configured PostgreSQL pool. `src/index.js` tests database connectivity before listening. The frontend reads `NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:4000/api` in `src/lib/api.ts`.
-
-## Backend architecture
-
-### Application composition
-
-`src/app.js` configures JSON parsing (25 MB limit for base64-encoded appeal evidence), CORS, API mounts, the payment callback, and structured 404 responses.
-
-```text
-/api/auth       -> authRouter
-/api/dashboard  -> dashboardRouter
-/api/admin      -> administrationRouter
-/api/manager    -> managerRouter
-/api/officer    -> officerRouter
-/api            -> ownerRouter
-```
-
-The dedicated `/api/manager` mount is required: mounting `managerRouter` at generic `/api` makes its router-wide `area_manager` authorization intercept owner requests. `/api/v1/*` is deliberately a structured 404 compatibility guard; do not revive it without changing client configuration and tests together.
-
-The CORS middleware permits credentials and `GET, POST, PATCH, DELETE, OPTIONS`. Keep `PATCH`: manager appeal decisions depend on browser PATCH preflight.
-
-`src/shared/http.js` returns success as `{ data }` and failures as `{ error: { code, message, fields? } }`.
-
-### Authentication and authorization
-
-Files:
-
-- `src/modules/auth/auth.service.js` — signed session helpers `makeSession`, `verifyToken`, `publicSession`.
-- `src/modules/auth/auth.middleware.js` — `authenticate`, `allowRoles`, `readSession`.
-- `src/modules/auth/auth.repository.js` — persisted owner OTP challenges.
-- `src/modules/auth/staff.repository.js` — staff authentication, manager list/area list, active scope lookup, manager creation.
-- `src/modules/auth/auth.routes.js` — endpoint handlers.
-
-`POST /api/auth/staff/login` authenticates active database accounts. It verifies role and, for area managers, an active jurisdiction assignment. Redirects are `system_admin -> /admin`, `area_manager -> /manager`, and `police_officer -> /officer`.
-
-Owner login is mobile + driving licence + OTP:
-
-1. `POST /api/auth/owner/start`
-2. `POST /api/auth/owner/verify-otp`
-
-The identity lookup is `owner.repository.js#findOwnerByIdentity`; OTP challenge persistence is through `auth.repository.js#createOwnerChallenge` and `verifyOwnerChallenge`. Delivery remains simulated for development; no SMS provider is integrated.
-
-Other endpoints: `GET /api/auth/session`, `POST /api/auth/logout`.
-
-## API inventory
-
-All paths are relative to `/api`.
-
-### Infrastructure
-
-| Method  | Path                 | Notes                               |
-| ------- | -------------------- | ----------------------------------- |
-| GET     | `/health`            | API health response                 |
-| OPTIONS | Any route            | CORS preflight                      |
-| POST    | `/webhooks/payments` | Requires payment callback signature |
-
-### Administrator (`system_admin`)
-
-Router: `src/modules/administration/administration.routes.js`; repository: `administration.repository.js`.
-
-| Method    | Path                              | Notes                                                    |
-| --------- | --------------------------------- | -------------------------------------------------------- |
-| GET       | `/admin/overview`                 | Overview metrics and recent audit activity               |
-| GET, POST | `/admin/violation-types`          | Includes the required fine amount and effective date     |
-| PATCH     | `/admin/violation-types/:id`      | Updates violation details, fine fields, or active status |
-| GET       | `/admin/areas`                    | Area list                                                |
-| GET, POST | `/admin/area-managers`            | Manager list and provisioning                            |
-| POST      | `/admin/area-manager-assignments` | Manager jurisdiction assignment                          |
-| DELETE    | `/admin/area-managers/:id`        | Deactivates a manager account                            |
-| GET       | `/admin/audit-logs`               | Audit trail                                              |
-
-Only the system administrator provisions area managers. `POST /admin/area-managers` uses a transaction to create the account, role, and jurisdiction assignment. Do not add public manager registration.
-
-`GET /admin/overview` returns cards in this order: active violation types, scheduled violation types, active area managers, and deactivated violation types. Active means `is_active=true` with `fine_effective_from <= CURRENT_DATE`; scheduled means `is_active=true` with a later effective date; deactivated means `is_active=false`, regardless of date. The audit event count is no longer an overview card, but recent audit activity and the audit trail remain available. `GET /admin/violation-types` includes `effectiveFrom`; the admin table displays that date in its own **Active from** column for every type, including scheduled types.
-
-### Area manager (`area_manager`)
-
-Router: `src/modules/manager/manager.routes.js`; repository: `manager.repository.js`.
-
-| Method    | Path                                              | Behavior                                    |
-| --------- | ------------------------------------------------- | ------------------------------------------- |
-| GET       | `/manager/overview`                               | Metrics and recent activity for active area |
-| GET, POST | `/manager/officers`                               | Query/list and provision scoped officers    |
-| PATCH     | `/manager/officers/:id`                           | Update scoped officer                       |
-| GET, POST | `/manager/assignments`                            | List/create officer assignments             |
-| GET       | `/manager/reports`                                | Optional `paymentStatus` filter             |
-| GET       | `/manager/appeals`                                | Appeals in assigned area                    |
-| GET       | `/manager/appeals/:appealId/evidence/:evidenceId` | Jurisdiction-scoped inline evidence view    |
-| PATCH     | `/manager/appeals/:id/status`                     | Status + required decision note             |
-
-`manager.routes.js#requireScope` calls `manager.repository.js#findScope` before every manager operation. Managers can only list, update, report on, and retrieve evidence for their assigned area. `assignOfficer` refuses to move an officer with an active assignment in another area. A manager cannot access administrator or owner routes through the server-side role middleware.
-
-`owner.repository.js#updateManagerAppeal` is transactional: it scope-checks the appeal, changes its status, writes `appeal_status_history`, and creates the owner notification. Approved appeals remove the linked challan from owner challan/dashboard/history/payment views and manager violation report totals; the appeal itself remains in appeal history.
-
-Officer provisioning is area-derived: `POST /manager/officers` accepts only name, email, and initial password. The repository resolves the signed-in manager's active area inside its transaction, then creates the police-officer role and active area assignment. Do not reintroduce a client-controlled area ID. The manager form retains its form element before awaiting the create request; this prevents a successful database create from being incorrectly shown as a client-side error when React clears the event reference.
-
-### Police officer (`police_officer`)
-
-Router: `src/modules/officer/officer.routes.js`; repository: `officer.repository.js`.
-
-| Method | Path                                  | Behavior                                                                                                                    |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/officer/overview`                   | Area-scoped field metrics and recent issued records                                                                         |
-| GET    | `/officer/violations`                 | Active violation types with the currently effective fine                                                                    |
-| GET    | `/officer/vehicles?registration=`     | Normalized registration lookup, documents, and pending challan count                                                        |
-| POST   | `/officer/vehicles/:id/verifications` | Persists document-verification outcomes and audit entry                                                                     |
-| POST   | `/officer/challans`                   | Transactionally issues an e-challan, snapshots configured fines, records evidence/audit data, and notifies the linked owner |
-| GET    | `/officer/challans?q=`                | Officer's own issued challans with current payment status                                                                   |
-
-Every officer endpoint requires an active `officer_area_assignments` record. Challan creation accepts one to ten distinct active violation IDs and up to five base64 PDF, PNG, or JPEG evidence files (15 MB each). Fine totals are calculated server-side; neither the browser nor the officer submits an amount.
-
-### Vehicle owner (`vehicle_owner`)
-
-Router: `src/modules/owner/owner.routes.js`; repository: `owner.repository.js`.
-
-| Method    | Path                            | Notes                                                                      |
-| --------- | ------------------------------- | -------------------------------------------------------------------------- |
-| GET       | `/dashboard`                    | Owner metrics and linked vehicles                                          |
-| GET       | `/vehicles`                     | Linked vehicles                                                            |
-| GET       | `/profile`                      | Owner profile                                                              |
-| GET       | `/challans`                     | Optional `paymentStatus=pending` or `paymentStatus=paid` filter            |
-| GET       | `/challans/:id`                 | Challan detail                                                             |
-| GET       | `/vehicles/:id/history`         | Vehicle history                                                            |
-| POST      | `/challans/:id/payment-intents` | Start a payment intent                                                     |
-| GET       | `/payments`                     | Payment history                                                            |
-| GET       | `/payments/:id`                 | Payment detail                                                             |
-| GET, POST | `/appeals`                      | POST accepts up to five PDF, PNG, or video files (15 MB each, base64 JSON) |
-| GET       | `/notifications`                | Owner notifications                                                        |
-| PATCH     | `/notifications/:id/read`       | Mark a notification read                                                   |
-| POST      | `/notifications/read-all`       | Mark all notifications read                                                |
-
-The current owner handlers call the PostgreSQL repository. Payment starts are persisted intents; final payment state comes through the callback endpoint. Owner appeals and manager decisions read/write the same persisted data. An owner can submit only one appeal per challan. This includes rejected appeals: the challan remains pending until paid, but it cannot be appealed again.
-
-`src/modules/dashboard/dashboard.routes.js` serves role-aware data under `/api/dashboard`.
-
-## Database
-
-For a **new local development database**, create `tars` and run the single `tars-backend/db/pgadmin-setup.sql` file. It creates the current schema and all demo records in one transaction. No migration or separate seed execution is required. The file includes the three default staff identities, the default owner identity, the default officer's active Bengaluru Central assignment to the default manager, and operational examples for vehicles, documents, violation types, challans, payments, appeals, notifications, and audit history. Run it only on a fresh development database; it is not an upgrade script for an existing environment.
-
-The historical `db/migrations/001_foundation.sql` through `008_merge_fines_into_violation_types.sql` and `db/seeds/001_demo_accounts.sql` through `004_comprehensive_demo.sql` remain in the backend repository for existing deployments and reference. They are not needed after the consolidated setup and must not be layered over it for a new database. Do not load demo records into production.
-
-**Verified locally:** the consolidated script ran twice against a disposable PostgreSQL database without duplicate records. It created seven violation types, nine challans, three payments, four appeals, and four vehicle document records. The default officer's active assignment and the default owner's licence matched the frontend sign-in examples. The disposable database was removed after the test. This does not establish the state of any other database/environment.
 
 ## Frontend
 
@@ -197,7 +30,7 @@ The historical `db/migrations/001_foundation.sql` through `008_merge_fines_into_
 
 ### Feature components
 
-- `src/features/auth/staff-sign-in.tsx` — staff email/password form.
+- `src/features/auth/staff-sign-in.tsx` — staff mobile and OTP form.
 - `src/features/auth/owner-access.tsx` — mobile/licence then OTP flow.
 - `src/features/admin/admin-console.tsx` — violation, fine, manager, area, and audit UI.
 - `src/features/manager/manager-workspace.tsx` — manager overview, officers, assignments, scoped appeals/evidence links, and reports.
@@ -216,30 +49,43 @@ The owner **Selected vehicle** control appears only on My Challans, Violation Hi
 
 The My Appeals form includes an accessible Upload evidence control. It accepts up to five PDF, PNG, or video files (15 MB each), lists selected files with removal controls, and exposes a submit loading state. Appeal cards render the challan number in bold, then the appeal reference and complete persisted status/note history. Managers see jurisdiction-scoped evidence links next to the owner's appeal reason.
 
+## Alerts
+
+`src/components/alert-provider.tsx` provides `useAlert().showAlert(type, message)` to all routes from the root layout. Types are `danger`, `success`, and `info`; each alert enters from the right, remains for three seconds, then exits right. Action feedback in auth and the role workspaces uses this provider. Keep field validation and retry controls near the related form or content.
+
+## Admin manager and overview updates
+
+The admin overview groups active, scheduled, and deactivated violation counts in one catalogue panel, shows managers with open area assignments separately, and keeps recent audit activity below. It uses `/admin/overview`.
+
+Removing a manager through the admin UI permanently deletes the user and their area and officer assignment rows. Audit events remain. Editing a manager's area offers **Remove assignment**, which deletes assignment rows but keeps the account; the manager cannot sign in until reassigned. Failed manager creation or assignment requests keep the modal open.
+
+### Latest administration follow-up
+
+The requirements baseline is `C:\Users\Dell\Desktop\SE lab\Gr07_Assign2.3Final.pdf`. FR-9 covers creating manager credentials and FR-10 covers area assignment; neither specifies an account activation/deactivation control. The admin UI therefore has no status toggle or account-status badge. The edit-area modal shows only the selected manager's area, not the full list of current area assignments. The account removal action remains because the user requested it directly.
+
+The overview's manager count uses all managers with an area assignment, including future assignments. Area choices in create, edit, and assign dialogs exclude areas assigned to another manager, and the create/assign dialogs identify current area holders.
+
+The local database now has no `users.is_active` column. Every user has one fixed text role and a unique mobile number; staff and owners use OTP. Owner sign-in also requires a driving licence. The UI no longer displays account status or officer status. Manager removal permanently deletes the user and assignment rows.
+
+Admin account and assignment actions use system-admin-only API routes. Inline action banners across auth and all role workspaces were removed in favor of the global alert provider. Loading and empty states remain in their page context.
+
+Install dependencies in both repositories, then run `npm run both` from `tars-frontend`. This launches both `nodemon` processes; Next.js still handles frontend source refresh. The backend process restarts on `src` changes, while the frontend process restarts on config or environment changes.
+
+### Areas and assignment scheduling
+
+The administrator sidebar has an **Areas** tab. It lists area name, active/inactive area status, address, and the assigned manager. **Add area** and **Edit** open a form for name, address, and area status. Existing areas have empty addresses from migration 013 and show “Address not added yet” until edited. The tab has an empty state. The administrator API owns validation and audit events for area changes.
+
+The **Assign area** modal contains only the manager, available area, and `active_from` date fields; its previous current-assignment list was removed. Manager cards and the Areas tab derive assignment status from the date: future is Scheduled, today or earlier is Active. The overview shows the total assigned managers and how many are scheduled. The latest local browser view showed two assigned managers, one scheduled. Scheduled managers cannot sign in or access manager-scoped records until the date arrives.
+
+Migration 013 removes only `area_manager_assignments.active_to`; officer assignment history still uses its separate `active_to`. A local browser review on 1 December 2026 confirmed the Areas tab, Add area form, and simplified Assign area modal. `npm run typecheck` and Prettier passed for this update. The backend standard suite passed 34 tests with one optional integration test skipped; the optional setup integration was run separately against a disposable PostgreSQL database and passed both tests.
+
+### Card and development sign-in update
+
+The Area managers cards now arrange identity and assignment details horizontally, and the Areas cards use the same white-to-teal gradient. At medium desktop widths both views use two columns to keep names readable; three columns begin at the wider `2xl` breakpoint. The live browser review confirmed full manager names and compact cards on both tabs.
+
+Staff and owner sign-in now say that the random six-digit development code is shown on screen. The backend verifies an encrypted five-minute challenge token without storing OTP or login-attempt rows, and production start routes report that OTP delivery is unavailable. The local browser rejected a wrong code and signed in with the displayed code. No persistent attempt limit or one-time token consumption exists in this development-only flow.
+
 ## Validation performed
-
-### Latest backend test run
-
-```text
-cd tars-backend && npm test
-```
-
-Result: 12 files passed, with 34 tests passed and one optional database integration test skipped in the standard run. The setup integration test was also run separately against a disposable local PostgreSQL database with `TARS_TEST_SETUP=1`: both tests in that file passed. It verified the full schema and demo counts, default officer assignment, owner licence, and a duplicate-free rerun. Re-run before shipping any later changes.
-
-Current tests are under `tars-backend/tests`:
-
-- `auth.service.test.mjs`
-- `persistence.repositories.test.mjs`
-- `app.routes.test.mjs`
-- `manager.routes.test.mjs`
-- `owner.routes.test.mjs`
-- `jurisdiction-and-owner-workflows.test.mjs`
-- `officer.repository.test.mjs`
-- `officer.routes.test.mjs`
-- `administration-violations.test.mjs`
-- `administration-overview.test.mjs`
-- `violation-category-removal.test.mjs`
-- `database-setup.test.mjs`
 
 ### Recent frontend validation
 
@@ -251,18 +97,12 @@ cd tars-frontend && npx prettier --check src/features/admin/admin-console.tsx sr
 
 Result: typecheck, production build, and Prettier check passed for the recent workspace changes. The manager overview and owner My Vehicles, Dashboard, and My Appeals pages were inspected in the browser. The manager title, bottom account/logout stack, absence or presence of the vehicle selector, and centered appeal status badge were observed. There is no frontend component test framework configured. Do not run `npm run build` against the same `.next` directory while `next dev` is running: this disrupted the local development page during verification. The dev server was restarted and the page loaded again.
 
-### Local API/database checks
-
-- Active manager records and Bengaluru Central assignments were read successfully.
-- After migration 003, `manager.repository.js#overview` produced metrics/activity.
-- A fresh manager sign-in followed by `GET /api/manager/overview` returned HTTP 200.
-
 ## Unfinished work and cautions
 
-1. **Production OTP:** replace simulated OTP delivery with a real provider, rate limiting, monitoring, and secure production handling.
-2. **Existing database upgrades:** `db/pgadmin-setup.sql` is for a new local development database. Existing environments need their own upgrade process using the historical migrations as appropriate to their current state.
-3. **E2E testing:** no browser-level suite is present. Add Playwright/Cypress tests for login, owner OTP, manager appeal decisions, and fixed sidebar behavior.
-4. **Officer evidence and document data:** the officer workflow is implemented and the setup includes four sample vehicle documents, but no live document-verification provider is integrated. Populate production `vehicle_documents` through a trusted source or future provider adapter; uploaded evidence remains PostgreSQL `BYTEA` in the present capped development workflow.
-5. **Evidence storage:** uploaded evidence is currently stored in PostgreSQL as `BYTEA` and sent as base64 JSON. This is appropriate for the present capped development workflow; assess object storage, malware scanning, retention policy, and upload streaming before production use.
-6. **Seeds:** development seed files must not be applied blindly to production.
-7. **Working tree:** preserve user changes. Never use `git reset --hard`, `git checkout --`, force push, or other destructive operations without explicit approval.
+1. No browser-level suite is present. Add end-to-end coverage for login, owner OTP, manager appeal decisions, and fixed sidebar behavior when test code is authorized.
+
+2. Owner OTP delivery remains simulated. Coordinate with the backend before production use.
+
+3. On 1 December 2026, the staff mobile and OTP flow completed in the local browser, opened the administrator workspace, and displayed the manager list with mobile numbers. The edit-area dialog displayed only unassigned areas and Remove assignment. The production build and typecheck passed before this browser review.
+
+4. Preserve user changes. Do not use destructive Git commands without explicit approval.

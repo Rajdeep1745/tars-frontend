@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { useAlert } from "@/components/alert-provider";
 
 type Vehicle = {
   id: string;
@@ -133,6 +134,7 @@ export function OwnerWorkspace({
     | "profile";
 }) {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const pathname = usePathname();
   const [dashboard, setDashboard] = useState<Dashboard>();
   const [challans, setChallans] = useState<Challan[]>([]);
@@ -144,7 +146,9 @@ export function OwnerWorkspace({
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (error) showAlert("danger", error);
+  }, [error, showAlert]);
   const [reason, setReason] = useState("");
   const [appealChallan, setAppealChallan] = useState("");
   const [evidence, setEvidence] = useState<EvidenceUpload[]>([]);
@@ -211,17 +215,25 @@ export function OwnerWorkspace({
     void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, selected]);
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
-    router.replace("/");
+    try {
+      await api("/auth/logout", { method: "POST" });
+      showAlert("danger", "You have logged out.");
+      router.replace("/");
+    } catch (err) {
+      showAlert(
+        "danger",
+        err instanceof ApiError ? err.message : "Could not log out.",
+      );
+    }
   }
   async function pay(challanId: string) {
-    setMessage("");
     try {
       const payment = await api<Payment & { reused: boolean }>(
         `/challans/${challanId}/payment-intents`,
         { method: "POST" },
       );
-      setMessage(
+      showAlert(
+        "info",
         `Payment ${payment.reference} is awaiting simulator confirmation. It will not be marked paid until a validated callback arrives.`,
       );
       await load();
@@ -233,7 +245,6 @@ export function OwnerWorkspace({
   }
   async function submitAppeal(event: FormEvent) {
     event.preventDefault();
-    setMessage("");
     setSubmittingAppeal(true);
     try {
       const appeal = await api<Appeal>("/appeals", {
@@ -243,7 +254,10 @@ export function OwnerWorkspace({
       setReason("");
       setAppealChallan("");
       setEvidence([]);
-      setMessage(`Appeal ${appeal.reference} was submitted for review.`);
+      showAlert(
+        "success",
+        `Appeal ${appeal.reference} was submitted for review.`,
+      );
       await load();
     } catch (err) {
       setError(
@@ -288,6 +302,7 @@ export function OwnerWorkspace({
   }
   async function markAllRead() {
     await api("/notifications/read-all", { method: "POST" });
+    showAlert("success", "All notifications marked as read.");
     await load();
   }
   async function readNotification(item: Notification) {
@@ -388,28 +403,6 @@ export function OwnerWorkspace({
             </label>
           )}
         </header>
-        {error && (
-          <div
-            role="alert"
-            className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900"
-          >
-            {error}{" "}
-            <button
-              onClick={() => void load()}
-              className="ml-2 font-bold underline"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-        {message && (
-          <p
-            role="status"
-            className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900"
-          >
-            {message}
-          </p>
-        )}
         {loading ? (
           <div className="mt-10 grid min-h-60 place-items-center">
             <div

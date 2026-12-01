@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { useAlert } from "@/components/alert-provider";
 
 type Section =
   "Overview" | "Vehicle lookup" | "Issue challan" | "Issued challans";
@@ -100,6 +101,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export function OfficerWorkspace() {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const [section, setSection] = useState<Section>("Overview");
   const [overview, setOverview] = useState<Overview>();
   const [violations, setViolations] = useState<Violation[]>([]);
@@ -115,7 +117,9 @@ export function OfficerWorkspace() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (error) showAlert("danger", error);
+  }, [error, showAlert]);
 
   async function load() {
     setLoading(true);
@@ -155,7 +159,6 @@ export function OfficerWorkspace() {
   async function searchVehicle(event: FormEvent) {
     event.preventDefault();
     setError("");
-    setNotice("");
     setVehicle(undefined);
     setSubmitting(true);
     try {
@@ -163,7 +166,7 @@ export function OfficerWorkspace() {
         `/officer/vehicles?registration=${encodeURIComponent(registration)}`,
       );
       setVehicle(result);
-      setNotice(`Vehicle ${result.registration} is ready for review.`);
+      showAlert("info", `Vehicle ${result.registration} is ready for review.`);
     } catch (cause) {
       setError(
         cause instanceof ApiError ? cause.message : "Vehicle search failed.",
@@ -189,7 +192,8 @@ export function OfficerWorkspace() {
           })),
         }),
       });
-      setNotice(
+      showAlert(
+        "success",
         "Document verification was recorded in the enforcement audit trail.",
       );
     } catch (cause) {
@@ -246,7 +250,8 @@ export function OfficerWorkspace() {
           evidence,
         }),
       });
-      setNotice(
+      showAlert(
+        "success",
         `E-challan ${challan.number} was issued and the owner was notified.`,
       );
       setIssued((current) => [challan, ...current]);
@@ -267,8 +272,16 @@ export function OfficerWorkspace() {
     }
   }
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
-    router.replace("/");
+    try {
+      await api("/auth/logout", { method: "POST" });
+      showAlert("danger", "You have logged out.");
+      router.replace("/");
+    } catch (cause) {
+      showAlert(
+        "danger",
+        cause instanceof ApiError ? cause.message : "Could not log out.",
+      );
+    }
   }
   const isReadyToIssue = Boolean(
     vehicle && selectedViolationIds.length && location.trim(),
@@ -714,25 +727,6 @@ export function OfficerWorkspace() {
         </button>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
-        {error && (
-          <p
-            role="alert"
-            className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"
-          >
-            {error}{" "}
-            <button onClick={() => void load()} className="font-bold underline">
-              Retry
-            </button>
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
-          >
-            {notice}
-          </p>
-        )}
         <section className="mt-7">{content}</section>
       </main>
     </div>

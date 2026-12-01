@@ -4,12 +4,12 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, API_URL } from "@/lib/api";
+import { useAlert } from "@/components/alert-provider";
 
 type Officer = {
   id: string;
   name: string;
-  email: string;
-  isActive: boolean;
+  mobile: string;
   area: string;
 };
 type Appeal = {
@@ -74,14 +74,17 @@ function Rows({ items, empty }: { items: React.ReactNode[]; empty: string }) {
 
 export function ManagerWorkspace() {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const [section, setSection] = useState<Section>("Overview"),
     [overview, setOverview] = useState<Overview>(),
     [officers, setOfficers] = useState<Officer[]>([]),
     [appeals, setAppeals] = useState<Appeal[]>([]),
     [report, setReport] = useState<Report>(),
     [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState("");
+    [error, setError] = useState("");
+  useEffect(() => {
+    if (error) showAlert("danger", error);
+  }, [error, showAlert]);
   async function load() {
     setLoading(true);
     setError("");
@@ -109,8 +112,16 @@ export function ManagerWorkspace() {
     void load();
   }, []);
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
-    router.replace("/");
+    try {
+      await api("/auth/logout", { method: "POST" });
+      showAlert("danger", "You have logged out.");
+      router.replace("/");
+    } catch (cause) {
+      showAlert(
+        "danger",
+        cause instanceof ApiError ? cause.message : "Could not log out.",
+      );
+    }
   }
   async function createOfficer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -123,13 +134,15 @@ export function ManagerWorkspace() {
         method: "POST",
         body: JSON.stringify({
           name: f.get("name"),
-          email: f.get("email"),
-          password: f.get("password"),
+          mobile: f.get("mobile"),
         }),
       });
       form.reset();
       setError("");
-      setNotice("Officer account created and assigned to your jurisdiction.");
+      showAlert(
+        "success",
+        "Officer account created and assigned to your jurisdiction.",
+      );
       void load();
     } catch (cause) {
       setError(
@@ -147,7 +160,10 @@ export function ManagerWorkspace() {
         method: "PATCH",
         body: JSON.stringify({ status: f.get("status"), note: f.get("note") }),
       });
-      setNotice("Appeal decision recorded and the owner has been notified.");
+      showAlert(
+        "success",
+        "Appeal decision recorded and the owner has been notified.",
+      );
       void load();
     } catch (cause) {
       setError(
@@ -237,15 +253,16 @@ export function ManagerWorkspace() {
             <form onSubmit={createOfficer} className="grid gap-4">
               {[
                 ["name", "Full name", "text"],
-                ["email", "Work email", "email"],
-                ["password", "Initial password", "password"],
+                ["mobile", "Mobile number", "tel"],
               ].map(([name, label, type]) => (
                 <label key={name} className="text-[15px] font-bold">
                   {label}
                   <input
                     name={name}
                     type={type}
-                    minLength={name === "password" ? 12 : undefined}
+                    maxLength={name === "mobile" ? 10 : undefined}
+                    inputMode={name === "mobile" ? "numeric" : undefined}
+                    pattern={name === "mobile" ? "[0-9]{10}" : undefined}
                     required
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
                   />
@@ -267,10 +284,9 @@ export function ManagerWorkspace() {
                   <span>
                     <strong>{item.name}</strong>
                     <small className="mt-1 block text-[15px] text-[var(--color-muted)]">
-                      {item.email} · {item.area}
+                      {item.mobile} · {item.area}
                     </small>
                   </span>
-                  {status(item.isActive ? "active" : "inactive")}
                 </div>
               ))}
             />
@@ -289,7 +305,7 @@ export function ManagerWorkspace() {
                 <span>
                   <strong>{item.name}</strong>
                   <small className="block text-[15px] text-[var(--color-muted)]">
-                    {item.email}
+                    {item.mobile}
                   </small>
                 </span>
                 <span className="text-[15px] font-semibold text-[var(--color-wine-900)]">
@@ -468,25 +484,6 @@ export function ManagerWorkspace() {
         </button>
       </aside>
       <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
-        {error && (
-          <p
-            role="alert"
-            className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"
-          >
-            {error}{" "}
-            <button onClick={() => void load()} className="font-bold underline">
-              Retry
-            </button>
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
-          >
-            {notice}
-          </p>
-        )}
         <section className="mt-7">{content}</section>
       </main>
     </div>

@@ -1,11 +1,13 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { useAlert } from "@/components/alert-provider";
 
 type Stage = "identity" | "otp";
 export function OwnerAccess() {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const [stage, setStage] = useState<Stage>("identity");
   const [mobile, setMobile] = useState("9876543210");
   const [licenceNumber, setLicence] = useState("KA01 20210001234");
@@ -14,6 +16,9 @@ export function OwnerAccess() {
   const [demoCode, setDemoCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (error) showAlert("danger", error);
+  }, [error, showAlert]);
   async function start(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
@@ -26,6 +31,7 @@ export function OwnerAccess() {
       setChallengeId(result.challengeId);
       setDemoCode(result.demoCode ?? "");
       setStage("otp");
+      showAlert("info", "Verification code is ready. Enter it to continue.");
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -45,6 +51,7 @@ export function OwnerAccess() {
         "/auth/owner/verify-otp",
         { method: "POST", body: JSON.stringify({ challengeId, otp }) },
       );
+      showAlert("success", "Signed in successfully.");
       router.replace(result.redirectTo);
     } catch (err) {
       setError(
@@ -60,7 +67,7 @@ export function OwnerAccess() {
     return (
       <form onSubmit={verify} className="mt-[30px] space-y-[18px]">
         <p className="text-center text-[15px] leading-relaxed text-[var(--color-muted)]">
-          Enter the six-digit code sent to your mobile number.
+          Enter the six-digit development code shown below.
         </p>
         <div>
           <label
@@ -84,11 +91,6 @@ export function OwnerAccess() {
         {demoCode && (
           <p className="rounded-md bg-[var(--color-cream-100)]/50 p-2 text-center text-[15px] text-[var(--color-wine-900)]">
             Development code: <strong>{demoCode}</strong>
-          </p>
-        )}
-        {error && (
-          <p className="text-[15px] text-[var(--color-danger)]" role="alert">
-            {error}
           </p>
         )}
         <button
@@ -140,11 +142,6 @@ export function OwnerAccess() {
           required
         />
       </div>
-      {error && (
-        <p className="text-[15px] text-[var(--color-danger)]" role="alert">
-          {error}
-        </p>
-      )}
       <button
         className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
         disabled={loading}
