@@ -5,6 +5,7 @@ import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
+import { MetricCard } from "@/components/metric-card";
 
 type Section =
   "Overview" | "Vehicle lookup" | "Issue challan" | "Issued challans";
@@ -55,6 +56,16 @@ const sections: Section[] = [
   "Issued challans",
 ];
 const outcomes = ["verified", "issue_found", "not_available"] as const;
+const statusLabels: Record<string, string> = {
+  available: "Available",
+  expired: "Expired",
+  verified: "Verified",
+  issue_found: "Issue Found",
+  not_available: "Not Available",
+  paid: "Paid",
+  unpaid: "Unpaid",
+  awaiting_confirmation: "Awaiting Confirmation",
+};
 
 function Status({ value }: { value: string }) {
   const tone =
@@ -64,10 +75,8 @@ function Status({ value }: { value: string }) {
         ? "bg-red-50 text-red-800"
         : "bg-amber-50 text-amber-900";
   return (
-    <span
-      className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${tone}`}
-    >
-      {value.replaceAll("_", " ")}
+    <span className={`rounded-full px-2.5 py-1 text-[15px] font-bold ${tone}`}>
+      {statusLabels[value] ?? value}
     </span>
   );
 }
@@ -82,7 +91,7 @@ function Panel({
 }) {
   return (
     <section
-      className={`rounded-[14px] border border-[var(--color-border)] bg-white p-5 shadow-[0_10px_25px_#0b2d3f0d] sm:p-6 ${className}`}
+      className={`rounded-[14px] border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-5 shadow-[0_10px_25px_#0b2d3f0d] sm:p-6 ${className}`}
     >
       <h2 className="text-xl font-bold tracking-[-.03em] text-[var(--color-wine-900)]">
         {title}
@@ -301,20 +310,10 @@ export function OfficerWorkspace() {
           </p>
           <div className="mt-6 grid gap-3 md:grid-cols-3">
             {overview?.metrics.map((metric) => (
-              <article
-                key={metric.label}
-                className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff,#f4fbfb)] p-5 shadow-[0_10px_25px_#0b2d3f0d]"
-              >
-                <span className="text-[15px] text-[var(--color-muted)]">
-                  {metric.label}
-                </span>
-                <strong className="mt-2 block text-3xl tracking-[-.05em] text-[var(--color-wine-900)]">
-                  {metric.value}
-                </strong>
-              </article>
+              <MetricCard key={metric.label} {...metric} />
             ))}
           </div>
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
+          <div className="mt-8 grid gap-6 2xl:grid-cols-[1.3fr_.7fr]">
             <Panel title="Recent enforcement records">
               {overview?.recent.length ? (
                 <ChallanTable records={overview.recent} />
@@ -359,7 +358,7 @@ export function OfficerWorkspace() {
                   className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal uppercase focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
                 />
               </label>
-              <p className="text-[13px] leading-5 text-[var(--color-muted)]">
+              <p className="text-[15px] leading-5 text-[var(--color-muted)]">
                 Use the registration number shown on the vehicle certificate.
               </p>
               <button
@@ -375,7 +374,7 @@ export function OfficerWorkspace() {
               <div className="grid gap-6">
                 <div className="grid gap-4 rounded-xl bg-[var(--color-cream-50)] p-4 sm:grid-cols-2">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
+                    <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
                       Registration
                     </p>
                     <strong className="text-xl tracking-[.04em] text-[var(--color-wine-900)]">
@@ -386,7 +385,7 @@ export function OfficerWorkspace() {
                     </p>
                   </div>
                   <div className="sm:text-right">
-                    <p className="text-xs font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
+                    <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
                       Pending challans
                     </p>
                     <strong className="text-2xl text-[var(--color-wine-900)]">
@@ -413,7 +412,7 @@ export function OfficerWorkspace() {
                               <strong className="capitalize">
                                 {document.type.replaceAll("_", " ")}
                               </strong>
-                              <p className="mt-1 text-[13px] text-[var(--color-muted)]">
+                              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
                                 {document.number ?? "Number unavailable"}
                                 {document.validUntil
                                   ? ` · valid until ${new Date(document.validUntil).toLocaleDateString("en-IN")}`
@@ -423,7 +422,7 @@ export function OfficerWorkspace() {
                                 <Status value={document.status} />
                               </div>
                             </div>
-                            <label className="text-[13px] font-bold">
+                            <label className="text-[15px] font-bold">
                               Outcome
                               <select
                                 name={`outcome-${document.type}`}
@@ -436,12 +435,12 @@ export function OfficerWorkspace() {
                               >
                                 {outcomes.map((outcome) => (
                                   <option key={outcome} value={outcome}>
-                                    {outcome.replaceAll("_", " ")}
+                                    {statusLabels[outcome]}
                                   </option>
                                 ))}
                               </select>
                             </label>
-                            <label className="text-[13px] font-bold">
+                            <label className="text-[15px] font-bold">
                               Note
                               <input
                                 name={`note-${document.type}`}
@@ -490,7 +489,7 @@ export function OfficerWorkspace() {
           <Panel title="Issue e-challan">
             <form onSubmit={issueChallan} className="grid gap-6">
               <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-cream-50)] p-4">
-                <p className="text-xs font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
+                <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
                   Vehicle
                 </p>
                 {vehicle ? (
@@ -517,7 +516,7 @@ export function OfficerWorkspace() {
                 <legend className="font-bold text-[var(--color-wine-900)]">
                   Violations
                 </legend>
-                <p className="mt-1 text-[13px] text-[var(--color-muted)]">
+                <p className="mt-1 text-[15px] text-[var(--color-muted)]">
                   Select every applicable violation. The configured fine is
                   captured as an immutable snapshot.
                 </p>
@@ -541,7 +540,7 @@ export function OfficerWorkspace() {
                       />
                       <span className="min-w-0 flex-1">
                         <strong>{item.name}</strong>
-                        <small className="mt-0.5 block text-[13px] text-[var(--color-muted)]">
+                        <small className="mt-0.5 block text-[15px] text-[var(--color-muted)]">
                           {item.code} · {item.description}
                         </small>
                       </span>
@@ -598,7 +597,7 @@ export function OfficerWorkspace() {
                   {evidence.map((file, index) => (
                     <li
                       key={`${file.name}-${index}`}
-                      className="flex items-center justify-between rounded-lg bg-[var(--color-cream-50)] px-3 py-2 text-[13px]"
+                      className="flex items-center justify-between rounded-lg bg-[var(--color-cream-50)] px-3 py-2 text-[15px]"
                     >
                       <span className="truncate">{file.name}</span>
                       <button
@@ -629,7 +628,7 @@ export function OfficerWorkspace() {
           <Panel title="Issue review">
             <dl className="grid gap-4">
               <div>
-                <dt className="text-[13px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
+                <dt className="text-[15px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
                   Vehicle
                 </dt>
                 <dd className="mt-1 font-bold text-[var(--color-wine-900)]">
@@ -637,7 +636,7 @@ export function OfficerWorkspace() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[13px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
+                <dt className="text-[15px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
                   Selected violations
                 </dt>
                 <dd className="mt-1 text-[15px]">
@@ -647,7 +646,7 @@ export function OfficerWorkspace() {
                 </dd>
               </div>
               <div className="border-t border-[var(--color-border)] pt-4">
-                <dt className="text-[13px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
+                <dt className="text-[15px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
                   Total fine
                 </dt>
                 <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--color-wine-900)]">
@@ -655,7 +654,7 @@ export function OfficerWorkspace() {
                 </dd>
               </div>
             </dl>
-            <p className="mt-6 text-[13px] leading-5 text-[var(--color-muted)]">
+            <p className="mt-6 text-[15px] leading-5 text-[var(--color-muted)]">
               Issuing saves the challan, its fine snapshots and any evidence,
               writes an audit record, and notifies the linked vehicle owner.
             </p>
@@ -691,12 +690,15 @@ export function OfficerWorkspace() {
         <p className="mb-3 mt-10 hidden text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-blush-300)] lg:block">
           Field operations
         </p>
-        <nav className="hidden gap-1 lg:grid">
+        <nav
+          aria-label="Officer sections"
+          className="mt-4 flex gap-1 overflow-x-auto pb-1 lg:mt-0 lg:grid lg:overflow-visible"
+        >
           {sections.map((item) => (
             <button
               key={item}
               onClick={() => setSection(item)}
-              className={`min-h-11 rounded-lg px-3 text-left text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${section === item ? "bg-white/15 text-white" : "text-[var(--color-cream-100)] hover:bg-white/10"}`}
+              className={`min-h-11 shrink-0 rounded-lg px-3 text-left text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${section === item ? "bg-white/15 text-white" : "text-[var(--color-cream-100)] hover:bg-white/10"}`}
             >
               {item}
             </button>
@@ -721,12 +723,12 @@ export function OfficerWorkspace() {
         </div>
         <button
           onClick={logout}
-          className="mt-3 min-h-11 w-full rounded-lg border border-white/30 px-3 text-[15px] font-bold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="mt-3 min-h-11 w-full rounded-lg bg-[var(--color-danger)] px-3 text-[15px] font-bold text-white transition hover:bg-[#8f1b13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Log out
         </button>
       </aside>
-      <main className="w-full max-w-[1250px] p-5 sm:p-8 lg:ml-[245px] lg:p-[44px_55px]">
+      <main className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]">
         <section className="mt-7">{content}</section>
       </main>
     </div>
@@ -736,8 +738,8 @@ export function OfficerWorkspace() {
 function ChallanTable({ records }: { records: Challan[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full text-left text-[15px]">
-        <thead className="border-b border-[var(--color-border)] text-xs uppercase tracking-[.08em] text-[var(--color-muted)]">
+      <table className="min-w-[690px] text-left text-[15px] 2xl:min-w-full">
+        <thead className="border-b border-[var(--color-border)] text-[15px] uppercase tracking-[.08em] text-[var(--color-muted)]">
           <tr>
             <th className="px-2 py-3 font-bold">Challan</th>
             <th className="px-2 py-3 font-bold">Vehicle & violations</th>
@@ -759,11 +761,11 @@ function ChallanTable({ records }: { records: Challan[] }) {
                 <strong className="block tracking-[.03em]">
                   {record.registration}
                 </strong>
-                <span className="text-[13px] text-[var(--color-muted)]">
+                <span className="text-[15px] text-[var(--color-muted)]">
                   {record.violations.join(", ")}
                 </span>
               </td>
-              <td className="px-2 py-4 whitespace-nowrap text-[13px] text-[var(--color-muted)]">
+              <td className="px-2 py-4 whitespace-nowrap text-[15px] text-[var(--color-muted)]">
                 {new Date(record.issuedAt).toLocaleDateString("en-IN")}
               </td>
               <td className="px-2 py-4 font-bold tabular-nums">

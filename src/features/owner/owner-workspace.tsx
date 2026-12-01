@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
+import { MetricCard } from "@/components/metric-card";
 
 type Vehicle = {
   id: string;
@@ -84,15 +85,21 @@ const links = [
 const label: Record<string, string> = {
   unpaid: "Unpaid",
   paid: "Paid",
-  awaiting_confirmation: "Awaiting confirmation",
+  awaiting_confirmation: "Awaiting Confirmation",
   successful: "Successful",
   failed: "Failed",
   pending: "Pending",
   submitted: "Submitted",
-  under_review: "Under review",
+  under_review: "Under Review",
   active: "Active",
   sent: "Sent",
   queued: "Queued",
+  approved: "Approved",
+  rejected: "Rejected",
+  resolved: "Resolved",
+  withdrawn: "Withdrawn",
+  expired: "Expired",
+  inactive: "Inactive",
 };
 function money(value: string) {
   return `₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
@@ -367,14 +374,14 @@ export function OwnerWorkspace({
         </div>
         <button
           onClick={logout}
-          className="mt-3 min-h-11 w-full rounded-lg border border-white/30 px-3 text-[15px] font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="mt-3 min-h-11 w-full rounded-lg bg-[var(--color-danger)] px-3 text-[15px] font-semibold text-white transition hover:bg-[#8f1b13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Log out
         </button>
       </aside>
       <main
         id="owner-content"
-        className="w-full max-w-7xl p-5 sm:p-8 lg:ml-64 lg:p-12"
+        className="min-w-0 w-full p-5 sm:p-8 lg:ml-64 lg:w-[calc(100%-256px)] lg:p-6 xl:p-8 2xl:p-12"
       >
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -420,17 +427,7 @@ export function OwnerWorkspace({
                 </p>
                 <div className="mt-6 grid gap-4 md:grid-cols-3">
                   {dashboard?.metrics.map((metric) => (
-                    <article
-                      key={metric.label}
-                      className="rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-sm"
-                    >
-                      <p className="text-[15px] text-[var(--color-muted)]">
-                        {metric.label}
-                      </p>
-                      <p className="mt-2 text-3xl font-bold text-[var(--color-wine-900)]">
-                        {metric.value}
-                      </p>
-                    </article>
+                    <MetricCard key={metric.label} {...metric} />
                   ))}
                 </div>
                 <Records
@@ -445,7 +442,7 @@ export function OwnerWorkspace({
                 {dashboard?.vehicles.map((vehicle) => (
                   <article
                     key={vehicle.id}
-                    className="rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-sm"
+                    className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#d9f1f3_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -498,7 +495,7 @@ export function OwnerWorkspace({
               <div className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
                 <form
                   onSubmit={submitAppeal}
-                  className="rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-sm"
+                  className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
                 >
                   <h2 className="text-xl font-bold text-[var(--color-wine-900)]">
                     Raise an appeal
@@ -681,7 +678,7 @@ export function OwnerWorkspace({
               </>
             )}
             {view === "profile" && profile && (
-              <article className="max-w-xl rounded-xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+              <article className="max-w-xl rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-6 shadow-[0_12px_24px_#0b2d3f0d]">
                 <h2 className="text-xl font-bold text-[var(--color-wine-900)]">
                   Verified account details
                 </h2>
@@ -756,7 +753,7 @@ function Records({
     <div className="mt-6 grid gap-5 md:grid-cols-2">
       {records.map((item) => (
         <article
-          className="flex min-h-[270px] flex-col rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-sm"
+          className="flex min-h-[270px] flex-col rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f0fafb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
           key={item.id}
         >
           <div className="flex items-start justify-between gap-3">
@@ -838,7 +835,7 @@ function SimpleList<T>({
       {items.map((item, index) => (
         <article
           key={index}
-          className="flex items-start justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5 shadow-sm"
+          className="flex items-start justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
         >
           {render(item)}
         </article>

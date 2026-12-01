@@ -24,6 +24,13 @@ const roleName: Record<string, string> = {
   police_officer: "Police officer",
   vehicle_owner: "Vehicle owner",
 };
+const vehicleStatusLabels: Record<string, string> = {
+  active: "Active",
+  inactive: "Inactive",
+  pending: "Pending",
+  verified: "Verified",
+  expired: "Expired",
+};
 const nav: Record<string, string[]> = {
   admin: ["Overview", "Area managers", "Violation rules", "Audit activity"],
   manager: ["Overview", "Officers", "Appeals", "Area reports"],
@@ -125,7 +132,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
             <span>{roleName[data.user.role ?? "vehicle_owner"]}</span>
           </div>
           <button
-            className="rounded-lg border border-white/30 bg-transparent px-2.5 py-2 text-[15px] font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:ml-auto"
+            className="rounded-lg bg-[var(--color-danger)] px-2.5 py-2 text-[15px] font-bold text-white hover:bg-[#8f1b13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:ml-auto"
             onClick={logout}
           >
             Log out <span>↗</span>
@@ -240,7 +247,7 @@ export function DashboardPortal({ kind }: { kind: "staff" | "owner" }) {
                     </p>
                   </div>
                   <span className="ml-auto text-[15px] text-[var(--color-success)]">
-                    {vehicle.status}
+                    {vehicleStatusLabels[vehicle.status] ?? vehicle.status}
                   </span>
                   <button
                     className="text-xl text-[var(--color-rose-500)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)]"

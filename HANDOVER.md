@@ -1,6 +1,6 @@
 # TARS Frontend Handover
 
-Reorganized on 30 November 2026 from the 18 November 2026 handover; later changes are noted explicitly. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve the existing staged changes in both repositories.
+Updated on 1 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Both repository working trees were clean at this handover check; preserve any later user changes.
 
 ## Runtime
 
@@ -55,7 +55,7 @@ The My Appeals form includes an accessible Upload evidence control. It accepts u
 
 ## Admin manager and overview updates
 
-The admin overview groups active, scheduled, and deactivated violation counts in one catalogue panel, shows managers with open area assignments separately, and keeps recent audit activity below. It uses `/admin/overview`.
+The admin overview groups active, scheduled, and deactivated violation counts in one catalogue panel, shows managers with area assignments separately, and keeps recent audit activity below. It uses `/admin/overview`.
 
 Removing a manager through the admin UI permanently deletes the user and their area and officer assignment rows. Audit events remain. Editing a manager's area offers **Remove assignment**, which deletes assignment rows but keeps the account; the manager cannot sign in until reassigned. Failed manager creation or assignment requests keep the modal open.
 
@@ -73,7 +73,7 @@ Install dependencies in both repositories, then run `npm run both` from `tars-fr
 
 ### Areas and assignment scheduling
 
-The administrator sidebar has an **Areas** tab. It lists area name, active/inactive area status, address, and the assigned manager. **Add area** and **Edit** open a form for name, address, and area status. Existing areas have empty addresses from migration 013 and show “Address not added yet” until edited. The tab has an empty state. The administrator API owns validation and audit events for area changes.
+The administrator sidebar has an **Areas** tab. It lists area name, active/inactive area status, address, and the assigned manager. **Add area** and **Edit** open a form for name, address, and area status. Existing areas have empty addresses from migration 013 and show “Not added yet” until edited. The tab has an empty state. The administrator API owns validation and audit events for area changes.
 
 The **Assign area** modal contains only the manager, available area, and `active_from` date fields; its previous current-assignment list was removed. Manager cards and the Areas tab derive assignment status from the date: future is Scheduled, today or earlier is Active. The overview shows the total assigned managers and how many are scheduled. The latest local browser view showed two assigned managers, one scheduled. Scheduled managers cannot sign in or access manager-scoped records until the date arrives.
 
@@ -83,7 +83,7 @@ Migration 013 removes only `area_manager_assignments.active_to`; officer assignm
 
 The Area managers cards now arrange identity and assignment details horizontally, and the Areas cards use the same white-to-teal gradient. At medium desktop widths both views use two columns to keep names readable; three columns begin at the wider `2xl` breakpoint. The live browser review confirmed full manager names and compact cards on both tabs.
 
-Staff and owner sign-in now say that the random six-digit development code is shown on screen. The backend verifies an encrypted five-minute challenge token without storing OTP or login-attempt rows, and production start routes report that OTP delivery is unavailable. The local browser rejected a wrong code and signed in with the displayed code. No persistent attempt limit or one-time token consumption exists in this development-only flow.
+Staff and owner sign-in say that the random six-digit development code is shown on screen. The backend verifies an encrypted five-minute challenge token without storing OTP or login-attempt rows. Production start routes return `OTP_UNAVAILABLE` until delivery is integrated. The local browser rejected a wrong code and signed in with the displayed code. No persistent attempt limit or one-time token consumption exists in this development-only flow.
 
 ## Validation performed
 

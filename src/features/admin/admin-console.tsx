@@ -721,7 +721,7 @@ function AreasPanel({
         </button>
       </header>
       {areas.length ? (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
           {areas.map((area) => (
             <article
               key={area.id}
@@ -769,8 +769,10 @@ function AreasPanel({
                       : "Unassigned"}
                   </p>
                   {area.assignedManagers[0] && (
-                    <p className="font-semibold capitalize text-[var(--color-rose-700)]">
-                      {area.assignedManagers[0].status}
+                    <p className="font-semibold text-[var(--color-rose-700)]">
+                      {area.assignedManagers[0].status === "scheduled"
+                        ? "Scheduled"
+                        : "Active"}
                     </p>
                   )}
                 </div>
@@ -844,7 +846,7 @@ function ManagersPanel({
           </ul>
         </section>
       )}
-      <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <section className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
         {managers.map((manager) => (
           <article
             key={manager.id}
@@ -1285,7 +1287,10 @@ function EditManagerAreaModal({
 }) {
   const [busy, setBusy] = useState(false);
   const availableAreas = areas.filter(
-    (area) => area.isActive && !area.assignedManagers?.length,
+    (area) =>
+      area.isActive &&
+      (!area.assignedManagers?.length ||
+        area.assignedManagers.every((manager) => manager.id === item.id)),
   );
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1313,20 +1318,21 @@ function EditManagerAreaModal({
     <ModalFrame title="Edit assigned area" onClose={onClose}>
       <form className="modal-form" onSubmit={submit}>
         <p className="form-hint">
-          Choose a new area for <strong>{item.name}</strong>, or remove the
+          Confirm the area for <strong>{item.name}</strong>, or remove the
           assignment. An unassigned manager cannot sign in until assigned again.
         </p>
         {
           <>
             <label>
-              New area
-              <select name="areaId" defaultValue="" required>
+              Area
+              <select name="areaId" defaultValue={item.areaId ?? ""} required>
                 <option value="" disabled>
-                  Select an unassigned area
+                  Select an area
                 </option>
                 {availableAreas.map((area) => (
                   <option key={area.id} value={area.id}>
                     {area.name}
+                    {area.id === item.areaId ? " (current)" : ""}
                   </option>
                 ))}
               </select>
@@ -1336,7 +1342,9 @@ function EditManagerAreaModal({
               <input
                 name="activeFrom"
                 type="date"
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={
+                  item.activeFrom ?? new Date().toISOString().slice(0, 10)
+                }
                 required
               />
             </label>
