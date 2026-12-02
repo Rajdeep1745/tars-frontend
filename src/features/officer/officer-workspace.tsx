@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  ChangeEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 import { MetricCard } from "@/components/metric-card";
 
 type Section =
-  "Overview" | "Vehicle lookup" | "Issue challan" | "Issued challans";
+  "Overview" | "Verify documents" | "Issue challan" | "Issued challans";
 type Vehicle = {
   id: string;
   registration: string;
@@ -51,13 +58,13 @@ type FileData = { name: string; type: string; size: number; data: string };
 
 const sections: Section[] = [
   "Overview",
-  "Vehicle lookup",
+  "Verify documents",
   "Issue challan",
   "Issued challans",
 ];
 const sectionDescriptions: Record<Section, string> = {
   Overview: "Your area, recent enforcement records, and field actions.",
-  "Vehicle lookup": "Find a vehicle and review its documents and history.",
+  "Verify documents": "Find a vehicle and review its documents and history.",
   "Issue challan": "Record a violation and issue an e-challan.",
   "Issued challans": "Review your issued challans and payment status.",
 };
@@ -126,6 +133,8 @@ export function OfficerWorkspace() {
   const [selectedViolationIds, setSelectedViolationIds] = useState<string[]>(
     [],
   );
+  const [violationQuery, setViolationQuery] = useState("");
+  const [preview, setPreview] = useState<FileData>();
   const [location, setLocation] = useState("");
   const [observations, setObservations] = useState("");
   const [evidence, setEvidence] = useState<FileData[]>([]);
@@ -166,6 +175,11 @@ export function OfficerWorkspace() {
   const selectedViolations = useMemo(
     () => violations.filter((item) => selectedViolationIds.includes(item.id)),
     [violations, selectedViolationIds],
+  );
+  const matchingViolations = violations.filter((item) =>
+    `${item.code} ${item.name} ${item.description}`
+      .toLowerCase()
+      .includes(violationQuery.trim().toLowerCase()),
   );
   const total = selectedViolations.reduce(
     (sum, item) => sum + Number(item.amount),
@@ -249,7 +263,6 @@ export function OfficerWorkspace() {
     event.preventDefault();
     if (!vehicle) {
       setError("Search and select a vehicle before issuing an e-challan.");
-      setSection("Vehicle lookup");
       return;
     }
     setSubmitting(true);
@@ -301,6 +314,153 @@ export function OfficerWorkspace() {
   const isReadyToIssue = Boolean(
     vehicle && selectedViolationIds.length && location.trim(),
   );
+  const vehicleSearch = (
+    <Panel title="Find a vehicle">
+      <form
+        onSubmit={searchVehicle}
+        className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+      >
+        <label className="text-[15px] font-bold" htmlFor="registration">
+          Vehicle registration number
+          <input
+            id="registration"
+            value={registration}
+            onChange={(event) =>
+              setRegistration(event.target.value.toUpperCase())
+            }
+            placeholder="KA 01 AB 1234"
+            required
+            minLength={3}
+            className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal uppercase focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
+          />
+        </label>
+        <button
+          disabled={submitting}
+          className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {submitting ? "Searching…" : "Search vehicle"}
+        </button>
+      </form>
+    </Panel>
+  );
+  const vehicleRecord = (
+    <Panel title="Vehicle record">
+      {vehicle ? (
+        <div className="grid gap-6">
+          <div className="grid gap-4 rounded-xl bg-[var(--color-cream-50)] p-4 sm:grid-cols-2">
+            <div>
+              <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
+                Registration
+              </p>
+              <strong className="text-xl tracking-[.04em] text-[var(--color-wine-900)]">
+                {vehicle.registration}
+              </strong>
+              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                {vehicle.make} {vehicle.model}
+              </p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
+                Pending challans
+              </p>
+              <strong className="text-2xl text-[var(--color-wine-900)]">
+                {vehicle.pendingChallans}
+              </strong>
+              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                Owner: {vehicle.ownerName ?? "Not linked"}
+              </p>
+            </div>
+          </div>
+          <form onSubmit={saveVerification}>
+            <fieldset>
+              <legend className="font-bold text-[var(--color-wine-900)]">
+                Document verification
+              </legend>
+              <div className="mt-3 grid gap-3">
+                {vehicle.documents.length ? (
+                  vehicle.documents.map((document) => (
+                    <div
+                      key={document.type}
+                      className="grid gap-3 rounded-xl border border-[var(--color-border)] p-4 md:grid-cols-[1fr_160px_1fr]"
+                    >
+                      <div>
+                        <strong className="capitalize">
+                          {document.type.replaceAll("_", " ")}
+                        </strong>
+                        <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                          {document.number ?? "Number unavailable"}
+                          {document.validUntil
+                            ? ` · valid until ${new Date(document.validUntil).toLocaleDateString("en-IN")}`
+                            : ""}
+                        </p>
+                        <div className="mt-2">
+                          <Status value={document.status} />
+                        </div>
+                      </div>
+                      <label className="text-[15px] font-bold">
+                        Outcome
+                        <select
+                          name={`outcome-${document.type}`}
+                          defaultValue={
+                            document.status === "available"
+                              ? "verified"
+                              : "issue_found"
+                          }
+                          className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-2 font-normal"
+                        >
+                          {outcomes.map((outcome) => (
+                            <option key={outcome} value={outcome}>
+                              {statusLabels[outcome]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="text-[15px] font-bold">
+                        Note
+                        <input
+                          name={`note-${document.type}`}
+                          maxLength={500}
+                          placeholder="Optional observation"
+                          className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
+                        />
+                      </label>
+                    </div>
+                  ))
+                ) : (
+                  <Empty>
+                    No vehicle documents are available in the connected records.
+                  </Empty>
+                )}
+              </div>
+            </fieldset>
+            {vehicle.documents.length > 0 && (
+              <button
+                disabled={submitting}
+                className="mt-4 min-h-11 rounded-lg border border-[var(--color-wine-900)] px-4 font-bold text-[var(--color-wine-900)] disabled:opacity-50"
+              >
+                {submitting ? "Saving…" : "Save verification"}
+              </button>
+            )}
+          </form>
+          <button
+            hidden={section === "Issue challan"}
+            onClick={() => setSection("Issue challan")}
+            className="min-h-11 w-fit rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white"
+          >
+            Issue e-challan for this vehicle
+          </button>
+          {section === "Verify documents" && (
+            <VehicleHistory key={vehicle.id} vehicle={vehicle} />
+          )}
+        </div>
+      ) : (
+        <Empty>
+          Search a registration number to review vehicle details, documents, and
+          pending challans.
+        </Empty>
+      )}
+    </Panel>
+  );
   const content = loading ? (
     <div className="grid min-h-64 place-items-center" aria-busy="true">
       <div className="size-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]" />
@@ -320,7 +480,7 @@ export function OfficerWorkspace() {
             ))}
           </div>
           <div className="mt-8 grid gap-6 2xl:grid-cols-[1.3fr_.7fr]">
-            <Panel title="Recent enforcement records">
+            <Panel title="Recent Enforcement Records">
               {overview?.recent.length ? (
                 <ChallanTable records={overview.recent} />
               ) : (
@@ -330,7 +490,7 @@ export function OfficerWorkspace() {
             <Panel title="Field actions">
               <div className="grid gap-3">
                 <button
-                  onClick={() => setSection("Vehicle lookup")}
+                  onClick={() => setSection("Verify documents")}
                   className="min-h-12 rounded-lg bg-[var(--color-wine-900)] px-4 text-left font-bold text-white transition hover:bg-[var(--color-wine-950)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
                 >
                   Search and verify vehicle
@@ -346,292 +506,168 @@ export function OfficerWorkspace() {
           </div>
         </>
       )}
-      {section === "Vehicle lookup" && (
-        <div className="grid gap-6 xl:grid-cols-[.72fr_1.28fr]">
-          <Panel title="Find a vehicle">
-            <form onSubmit={searchVehicle} className="grid gap-4">
-              <label className="text-[15px] font-bold" htmlFor="registration">
-                Vehicle registration number
-                <input
-                  id="registration"
-                  value={registration}
-                  onChange={(event) =>
-                    setRegistration(event.target.value.toUpperCase())
-                  }
-                  placeholder="KA 01 AB 1234"
-                  required
-                  minLength={3}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal uppercase focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
-                />
-              </label>
-              <p className="text-[15px] leading-5 text-[var(--color-muted)]">
-                Use the registration number shown on the vehicle certificate.
-              </p>
-              <button
-                disabled={submitting}
-                className="min-h-11 rounded-lg bg-[var(--color-wine-900)] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? "Searching…" : "Search vehicle"}
-              </button>
-            </form>
-          </Panel>
-          <Panel title="Vehicle record">
-            {vehicle ? (
-              <div className="grid gap-6">
-                <div className="grid gap-4 rounded-xl bg-[var(--color-cream-50)] p-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
-                      Registration
-                    </p>
-                    <strong className="text-xl tracking-[.04em] text-[var(--color-wine-900)]">
-                      {vehicle.registration}
-                    </strong>
-                    <p className="mt-1 text-[15px] text-[var(--color-muted)]">
-                      {vehicle.make} {vehicle.model}
-                    </p>
-                  </div>
-                  <div className="sm:text-right">
-                    <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
-                      Pending challans
-                    </p>
-                    <strong className="text-2xl text-[var(--color-wine-900)]">
-                      {vehicle.pendingChallans}
-                    </strong>
-                    <p className="mt-1 text-[15px] text-[var(--color-muted)]">
-                      Owner: {vehicle.ownerName ?? "Not linked"}
-                    </p>
-                  </div>
-                </div>
-                <form onSubmit={saveVerification}>
-                  <fieldset>
-                    <legend className="font-bold text-[var(--color-wine-900)]">
-                      Document verification
-                    </legend>
-                    <div className="mt-3 grid gap-3">
-                      {vehicle.documents.length ? (
-                        vehicle.documents.map((document) => (
-                          <div
-                            key={document.type}
-                            className="grid gap-3 rounded-xl border border-[var(--color-border)] p-4 md:grid-cols-[1fr_160px_1fr]"
-                          >
-                            <div>
-                              <strong className="capitalize">
-                                {document.type.replaceAll("_", " ")}
-                              </strong>
-                              <p className="mt-1 text-[15px] text-[var(--color-muted)]">
-                                {document.number ?? "Number unavailable"}
-                                {document.validUntil
-                                  ? ` · valid until ${new Date(document.validUntil).toLocaleDateString("en-IN")}`
-                                  : ""}
-                              </p>
-                              <div className="mt-2">
-                                <Status value={document.status} />
-                              </div>
-                            </div>
-                            <label className="text-[15px] font-bold">
-                              Outcome
-                              <select
-                                name={`outcome-${document.type}`}
-                                defaultValue={
-                                  document.status === "available"
-                                    ? "verified"
-                                    : "issue_found"
-                                }
-                                className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-2 font-normal"
-                              >
-                                {outcomes.map((outcome) => (
-                                  <option key={outcome} value={outcome}>
-                                    {statusLabels[outcome]}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="text-[15px] font-bold">
-                              Note
-                              <input
-                                name={`note-${document.type}`}
-                                maxLength={500}
-                                placeholder="Optional observation"
-                                className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
-                              />
-                            </label>
-                          </div>
-                        ))
-                      ) : (
-                        <Empty>
-                          No vehicle documents are available in the connected
-                          records.
-                        </Empty>
-                      )}
-                    </div>
-                  </fieldset>
-                  {vehicle.documents.length > 0 && (
-                    <button
-                      disabled={submitting}
-                      className="mt-4 min-h-11 rounded-lg border border-[var(--color-wine-900)] px-4 font-bold text-[var(--color-wine-900)] disabled:opacity-50"
-                    >
-                      {submitting ? "Saving…" : "Save verification"}
-                    </button>
-                  )}
-                </form>
-                <button
-                  onClick={() => setSection("Issue challan")}
-                  className="min-h-11 w-fit rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white"
-                >
-                  Issue e-challan for this vehicle
-                </button>
-              </div>
-            ) : (
-              <Empty>
-                Search a registration number to review vehicle details,
-                documents, and pending challans.
-              </Empty>
-            )}
-          </Panel>
+      {section === "Verify documents" && (
+        <div className="grid gap-6">
+          {vehicleSearch}
+          {vehicleRecord}
         </div>
       )}
       {section === "Issue challan" && (
-        <div className="grid gap-6 xl:grid-cols-[1.35fr_.65fr]">
-          <Panel title="Issue e-challan">
-            <form onSubmit={issueChallan} className="grid gap-6">
-              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-cream-50)] p-4">
-                <p className="text-[15px] font-bold uppercase tracking-[.12em] text-[var(--color-muted)]">
-                  Vehicle
-                </p>
-                {vehicle ? (
-                  <>
-                    <strong className="mt-1 block text-xl tracking-[.04em] text-[var(--color-wine-900)]">
-                      {vehicle.registration}
-                    </strong>
-                    <p className="text-[15px] text-[var(--color-muted)]">
-                      {vehicle.make} {vehicle.model} · {vehicle.pendingChallans}{" "}
-                      pending challan{vehicle.pendingChallans === 1 ? "" : "s"}
-                    </p>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setSection("Vehicle lookup")}
-                    className="mt-2 font-bold text-[var(--color-rose-700)] underline"
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid min-w-0 gap-6">
+            {vehicleSearch}
+            {vehicle && vehicleRecord}
+            <Panel title="Issue e-challan">
+              <form onSubmit={issueChallan} className="grid gap-6">
+                <fieldset>
+                  <legend className="font-bold text-[var(--color-wine-900)]">
+                    Violations
+                  </legend>
+                  <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                    Select every applicable violation. The configured fine is
+                    captured as an immutable snapshot.
+                  </p>
+                  <label
+                    className="mt-4 block text-[15px] font-bold"
+                    htmlFor="violation-search"
                   >
-                    Search a vehicle first
-                  </button>
-                )}
-              </div>
-              <fieldset>
-                <legend className="font-bold text-[var(--color-wine-900)]">
-                  Violations
-                </legend>
-                <p className="mt-1 text-[15px] text-[var(--color-muted)]">
-                  Select every applicable violation. The configured fine is
-                  captured as an immutable snapshot.
-                </p>
-                <div className="mt-3 grid gap-2">
-                  {violations.map((item) => (
-                    <label
-                      key={item.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--color-border)] p-3 transition hover:border-[var(--color-rose-500)]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedViolationIds.includes(item.id)}
-                        onChange={() =>
-                          setSelectedViolationIds((current) =>
-                            current.includes(item.id)
-                              ? current.filter((id) => id !== item.id)
-                              : [...current, item.id],
-                          )
-                        }
-                        className="size-4 accent-[var(--color-wine-900)]"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <strong>{item.name}</strong>
-                        <small className="mt-0.5 block text-[15px] text-[var(--color-muted)]">
-                          {item.code} · {item.description}
-                        </small>
-                      </span>
-                      <span className="font-bold tabular-nums text-[var(--color-wine-900)]">
-                        ₹{Number(item.amount).toFixed(2)}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <label className="text-[15px] font-bold" htmlFor="location">
-                Location
-                <input
-                  id="location"
-                  value={location}
-                  onChange={(event) => setLocation(event.target.value)}
-                  required
-                  minLength={3}
-                  maxLength={250}
-                  placeholder="e.g. MG Road Junction"
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
-                />
-              </label>
-              <label className="text-[15px] font-bold" htmlFor="observations">
-                Observations{" "}
-                <span className="font-normal text-[var(--color-muted)]">
-                  (optional)
-                </span>
-                <textarea
-                  id="observations"
-                  value={observations}
-                  onChange={(event) => setObservations(event.target.value)}
-                  maxLength={1000}
-                  rows={3}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-border)] p-3 font-normal"
-                />
-              </label>
-              <label className="text-[15px] font-bold" htmlFor="evidence">
-                Evidence{" "}
-                <span className="font-normal text-[var(--color-muted)]">
-                  (optional, up to 5 PNG/JPEG/PDF files, 15 MB each)
-                </span>
-                <input
-                  id="evidence"
-                  type="file"
-                  accept="image/png,image/jpeg,application/pdf"
-                  multiple
-                  onChange={readEvidence}
-                  className="mt-2 block w-full text-[15px]"
-                />
-              </label>
-              {evidence.length > 0 && (
-                <ul className="grid gap-2">
-                  {evidence.map((file, index) => (
-                    <li
-                      key={`${file.name}-${index}`}
-                      className="flex items-center justify-between rounded-lg bg-[var(--color-cream-50)] px-3 py-2 text-[15px]"
-                    >
-                      <span className="truncate">{file.name}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEvidence((current) =>
-                            current.filter(
-                              (_, itemIndex) => itemIndex !== index,
-                            ),
-                          )
-                        }
-                        className="ml-3 font-bold text-[var(--color-rose-700)] underline"
+                    Search violations
+                    <input
+                      id="violation-search"
+                      value={violationQuery}
+                      onChange={(event) =>
+                        setViolationQuery(event.target.value)
+                      }
+                      placeholder="Search by name, code or description"
+                      className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
+                    />
+                  </label>
+                  <p role="status" className="mt-2 text-[15px]">
+                    {matchingViolations.length} matching violations ·{" "}
+                    {selectedViolationIds.length} selected
+                  </p>
+                  {!matchingViolations.length && (
+                    <Empty>
+                      No violations match your search. Try another name or code.
+                    </Empty>
+                  )}
+                  <div className="mt-3 grid max-h-80 gap-2 overflow-y-auto">
+                    {matchingViolations.map((item) => (
+                      <label
+                        key={item.id}
+                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--color-border)] p-3 transition hover:border-[var(--color-rose-500)]"
                       >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                disabled={!isReadyToIssue || submitting}
-                className="min-h-12 rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white transition hover:bg-[var(--color-wine-950)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? "Issuing e-challan…" : "Issue e-challan"}
-              </button>
-            </form>
-          </Panel>
-          <Panel title="Issue review">
+                        <input
+                          type="checkbox"
+                          checked={selectedViolationIds.includes(item.id)}
+                          onChange={() =>
+                            setSelectedViolationIds((current) =>
+                              current.includes(item.id)
+                                ? current.filter((id) => id !== item.id)
+                                : [...current, item.id],
+                            )
+                          }
+                          className="size-4 accent-[var(--color-wine-900)]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <strong>{item.name}</strong>
+                          <small className="mt-0.5 block text-[15px] text-[var(--color-muted)]">
+                            {item.code} · {item.description}
+                          </small>
+                        </span>
+                        <span className="font-bold tabular-nums text-[var(--color-wine-900)]">
+                          ₹{Number(item.amount).toFixed(2)}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="text-[15px] font-bold" htmlFor="location">
+                  Location
+                  <input
+                    id="location"
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    required
+                    minLength={3}
+                    maxLength={250}
+                    placeholder="e.g. MG Road Junction"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
+                  />
+                </label>
+                <label className="text-[15px] font-bold" htmlFor="observations">
+                  Observations{" "}
+                  <span className="font-normal text-[var(--color-muted)]">
+                    (optional)
+                  </span>
+                  <textarea
+                    id="observations"
+                    value={observations}
+                    onChange={(event) => setObservations(event.target.value)}
+                    maxLength={1000}
+                    rows={3}
+                    className="mt-1 w-full rounded-lg border border-[var(--color-border)] p-3 font-normal"
+                  />
+                </label>
+                <label className="text-[15px] font-bold" htmlFor="evidence">
+                  Evidence{" "}
+                  <span className="font-normal text-[var(--color-muted)]">
+                    (optional, up to 5 PNG/JPEG/PDF files, 15 MB each)
+                  </span>
+                  <input
+                    id="evidence"
+                    type="file"
+                    accept="image/png,image/jpeg,application/pdf"
+                    multiple
+                    onChange={readEvidence}
+                    className="mt-2 block w-full text-[15px]"
+                  />
+                </label>
+                {evidence.length > 0 && (
+                  <ul className="grid gap-2">
+                    {evidence.map((file, index) => (
+                      <li
+                        key={`${file.name}-${index}`}
+                        className="flex items-center justify-between rounded-lg bg-[var(--color-cream-50)] px-3 py-2 text-[15px]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setPreview(file)}
+                          aria-label={`Preview ${file.name}`}
+                          className="min-h-11 min-w-0 truncate text-left font-bold underline"
+                        >
+                          {file.name}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEvidence((current) =>
+                              current.filter(
+                                (_, itemIndex) => itemIndex !== index,
+                              ),
+                            )
+                          }
+                          className="ml-3 font-bold text-[var(--color-rose-700)] underline"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  disabled={!isReadyToIssue || submitting}
+                  className="min-h-12 rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white transition hover:bg-[var(--color-wine-950)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {submitting ? "Issuing e-challan…" : "Issue e-challan"}
+                </button>
+              </form>
+            </Panel>
+          </div>
+          <Panel
+            title="Issue review"
+            className="h-fit border-emerald-200 !bg-[linear-gradient(145deg,#ecfdf5_0%,#d1fae5_100%)] xl:sticky xl:top-8"
+          >
             <dl className="grid gap-4">
               <div>
                 <dt className="text-[15px] font-bold uppercase tracking-[.1em] text-[var(--color-muted)]">
@@ -669,11 +705,7 @@ export function OfficerWorkspace() {
       )}
       {section === "Issued challans" && (
         <Panel title="Issued challans">
-          {issued.length ? (
-            <ChallanTable records={issued} />
-          ) : (
-            <Empty>You have not issued any challans yet.</Empty>
-          )}
+          <IssuedRecords records={issued} />
         </Panel>
       )}
     </>
@@ -744,6 +776,12 @@ export function OfficerWorkspace() {
           </p>
         </header>
         <section>{content}</section>
+        {preview && (
+          <EvidencePreview
+            file={preview}
+            onClose={() => setPreview(undefined)}
+          />
+        )}
       </main>
     </div>
   );
@@ -751,27 +789,37 @@ export function OfficerWorkspace() {
 
 function ChallanTable({ records }: { records: Challan[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-xl border border-teal-100 bg-white">
       <table className="min-w-[690px] text-left text-[15px] 2xl:min-w-full">
-        <thead className="border-b border-[var(--color-border)] text-[15px] uppercase tracking-[.08em] text-[var(--color-muted)]">
+        <thead className="border-b border-teal-200 bg-[linear-gradient(110deg,#e0f2fe,#ccfbf1)] text-[15px] text-teal-950">
           <tr>
-            <th className="px-2 py-3 font-bold">Challan</th>
-            <th className="px-2 py-3 font-bold">Vehicle & violations</th>
-            <th className="px-2 py-3 font-bold">Issued</th>
-            <th className="px-2 py-3 font-bold">Fine</th>
-            <th className="px-2 py-3 font-bold">Payment</th>
+            <th scope="col" className="px-4 py-4 font-bold">
+              Challan
+            </th>
+            <th scope="col" className="px-4 py-4 font-bold">
+              Vehicle & violations
+            </th>
+            <th scope="col" className="px-4 py-4 font-bold">
+              Issued
+            </th>
+            <th scope="col" className="px-4 py-4 font-bold">
+              Fine
+            </th>
+            <th scope="col" className="px-4 py-4 font-bold">
+              Payment
+            </th>
           </tr>
         </thead>
         <tbody>
           {records.map((record) => (
             <tr
               key={record.id}
-              className="border-b border-[var(--color-border)] last:border-0"
+              className="border-b border-teal-100 transition last:border-0 even:bg-teal-50/40 hover:bg-sky-50"
             >
-              <td className="px-2 py-4 font-bold text-[var(--color-wine-900)]">
+              <td className="px-4 py-5 font-bold text-[var(--color-wine-900)]">
                 {record.number}
               </td>
-              <td className="px-2 py-4">
+              <td className="px-4 py-5">
                 <strong className="block tracking-[.03em]">
                   {record.registration}
                 </strong>
@@ -779,13 +827,13 @@ function ChallanTable({ records }: { records: Challan[] }) {
                   {record.violations.join(", ")}
                 </span>
               </td>
-              <td className="px-2 py-4 whitespace-nowrap text-[15px] text-[var(--color-muted)]">
+              <td className="px-4 py-5 whitespace-nowrap text-[15px] text-[var(--color-muted)]">
                 {new Date(record.issuedAt).toLocaleDateString("en-IN")}
               </td>
-              <td className="px-2 py-4 font-bold tabular-nums">
+              <td className="px-4 py-5 font-bold tabular-nums">
                 ₹{Number(record.total).toFixed(2)}
               </td>
-              <td className="px-2 py-4">
+              <td className="px-4 py-5">
                 <Status value={record.paymentStatus} />
               </td>
             </tr>
@@ -802,4 +850,289 @@ function fileToBase64(file: File) {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+function EvidencePreview({
+  file,
+  onClose,
+}: {
+  file: FileData;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const bytes = Uint8Array.from(atob(file.data), (character) =>
+      character.charCodeAt(0),
+    );
+    const objectUrl = URL.createObjectURL(
+      new Blob([bytes], { type: file.type }),
+    );
+    setUrl(objectUrl);
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [file]);
+  return (
+    <dialog
+      ref={dialogRef}
+      onCancel={onClose}
+      aria-labelledby="evidence-preview-title"
+      className="m-auto max-h-[90dvh] w-[min(900px,calc(100%-32px))] overflow-auto rounded-2xl bg-white p-5 shadow-xl backdrop:bg-black/60"
+    >
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2
+          id="evidence-preview-title"
+          className="min-w-0 break-words text-lg font-bold"
+        >
+          {file.name}
+        </h2>
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="min-h-11 shrink-0 rounded-lg border px-4 text-[15px] font-bold"
+        >
+          Close preview
+        </button>
+      </div>
+      {url &&
+        (file.type.startsWith("image/") ? (
+          <img
+            src={url}
+            alt={`Evidence: ${file.name}`}
+            className="mx-auto max-h-[70dvh] max-w-full object-contain"
+          />
+        ) : file.type === "application/pdf" ? (
+          <object
+            data={url}
+            type="application/pdf"
+            aria-label={`Evidence: ${file.name}`}
+            className="h-[65dvh] w-full"
+          >
+            <a href={url} download={file.name}>
+              Download PDF to view evidence
+            </a>
+          </object>
+        ) : (
+          <p>Preview is unavailable for this file type.</p>
+        ))}
+    </dialog>
+  );
+}
+
+function IssuedRecords({ records }: { records: Challan[] }) {
+  const [query, setQuery] = useState("");
+  const [from, setFrom] = useState("");
+  const [through, setThrough] = useState("");
+  const [status, setStatus] = useState("");
+  const normalise = (value: string) =>
+    value.replace(/[\s-]/g, "").toLowerCase();
+  const filtered = records.filter((record) => {
+    const date = new Date(record.issuedAt).toLocaleDateString("en-CA", {
+      timeZone: "Asia/Kolkata",
+    });
+    return (
+      [record.number, record.registration].some((value) =>
+        normalise(value).includes(normalise(query)),
+      ) &&
+      (!from || date >= from) &&
+      (!through || date <= through) &&
+      (!status || record.paymentStatus === status)
+    );
+  });
+  const inputClass =
+    "mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[15px] font-normal focus:outline-none focus:ring-2 focus:ring-teal-600";
+  return (
+    <>
+      <div className="mb-4 grid gap-4 text-[15px] sm:grid-cols-2 2xl:grid-cols-[minmax(240px,1fr)_auto_auto_auto]">
+        <label className="font-bold">
+          Search records
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Vehicle or challan number"
+            className={inputClass}
+          />
+        </label>
+        <label className="font-bold">
+          Issued from
+          <input
+            type="date"
+            value={from}
+            max={through || undefined}
+            onChange={(event) => setFrom(event.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="font-bold">
+          Issued through
+          <input
+            type="date"
+            value={through}
+            min={from || undefined}
+            onChange={(event) => setThrough(event.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="font-bold">
+          Payment status
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className={inputClass}
+          >
+            <option value="">All statuses</option>
+            {["paid", "unpaid", "awaiting_confirmation"].map((value) => (
+              <option key={value} value={value}>
+                {statusLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+        <p role="status">
+          {filtered.length} of {records.length} records
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setFrom("");
+            setThrough("");
+            setStatus("");
+          }}
+          className="min-h-11 font-bold text-teal-900 underline focus-visible:ring-2 focus-visible:ring-teal-600"
+        >
+          Clear filters
+        </button>
+      </div>
+      {filtered.length ? (
+        <ChallanTable records={filtered} />
+      ) : (
+        <Empty>
+          {records.length
+            ? "No records match your search and filters."
+            : "You have not issued any challans yet."}
+        </Empty>
+      )}
+    </>
+  );
+}
+
+type HistoryEntry = {
+  id: string;
+  number: string;
+  code: string;
+  name: string;
+  description: string;
+  issuedAt: string;
+  location: string;
+  paymentStatus: string;
+  amount: string;
+};
+function VehicleHistory({ vehicle }: { vehicle: Vehicle }) {
+  const [visible, setVisible] = useState(false);
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  async function load() {
+    setVisible(true);
+    setLoading(true);
+    setError("");
+    try {
+      setEntries(
+        await api<HistoryEntry[]>(`/officer/vehicles/${vehicle.id}/history`),
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : "Vehicle history could not be loaded.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={visible}
+        aria-controls="vehicle-history"
+        onClick={() => (visible ? setVisible(false) : void load())}
+        className="min-h-11 rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-600"
+      >
+        {visible ? "Hide violation history" : "See violation history"}
+      </button>
+      {visible && (
+        <section id="vehicle-history" className="mt-5" aria-busy={loading}>
+          <h3 className="mb-3 text-lg font-bold">
+            Violation history · {vehicle.registration}
+          </h3>
+          {loading ? (
+            <p role="status">Loading violation history…</p>
+          ) : error ? (
+            <div role="alert">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="min-h-11 font-bold underline"
+              >
+                Retry history
+              </button>
+            </div>
+          ) : entries.length ? (
+            <div className="grid gap-3">
+              {entries.map((entry) => (
+                <article
+                  key={entry.id}
+                  className="rounded-xl border border-teal-100 bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h4 className="text-[16px] font-bold">
+                      {entry.name} · {entry.code}
+                    </h4>
+                    <Status value={entry.paymentStatus} />
+                  </div>
+                  <p className="mt-2 text-[15px] text-[var(--color-muted)]">
+                    {entry.description}
+                  </p>
+                  <dl className="mt-3 grid gap-3 text-[15px] sm:grid-cols-2">
+                    <div>
+                      <dt className="font-bold">Violation date</dt>
+                      <dd>
+                        {new Date(entry.issuedAt).toLocaleString("en-IN", {
+                          timeZone: "Asia/Kolkata",
+                        })}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-bold">Location</dt>
+                      <dd>{entry.location}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-bold">Challan number</dt>
+                      <dd>{entry.number}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-bold">Fine</dt>
+                      <dd>₹{Number(entry.amount).toFixed(2)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <Empty>No past violations were found for this vehicle.</Empty>
+          )}
+        </section>
+      )}
+    </div>
+  );
 }
