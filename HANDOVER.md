@@ -104,6 +104,16 @@ Manager, officer, and owner metric cards use `MetricCard` with one white-to-blue
 
 `db/seeds/005_manager_scenarios.sql` is an optional development seed described in the backend handover. It supplies active, scheduled, and unassigned manager cases plus officer and challan/appeal examples; it is separate from the fresh-database setup script. The local browser used these demo records to inspect the manager report and officer flows. Do not assume the demo rows are present in another database.
 
+### Officer workflow updates — 2 December 2026
+
+`src/features/officer/officer-workspace.tsx` now labels the document tab **Verify documents**. Its registration search is a horizontal search bar on larger screens with the vehicle record below it; controls stack on smaller screens. The existing search and document verification controls are also available inside **Issue challan**, so officers can find a vehicle, review its documents, save verification, select violations, and issue without switching tabs. The separate Verify documents tab remains available.
+
+Violation selection filters by name, code, and description; selections remain selected when the search changes. Location, observations, and evidence inputs retain their existing behavior. The Issue review card is compact, green, content-height, and sticky at the desktop `xl` breakpoint; it flows normally on smaller screens. Evidence filenames open a native dialog for image/PDF preview, with a Close preview button and Escape support; object URLs are revoked on cleanup.
+
+Issued challans use a rounded table with a light blue-green header, row separation, and hover states. `IssuedRecords` applies combined client-side filters to the officer's loaded records: vehicle/challan number search ignores spaces, hyphens, and case; inclusive Issued from/Issued through dates use Asia/Kolkata; payment status offers Paid, Unpaid, Awaiting Confirmation, or all. A record count, Clear filters, and no-match state are included.
+
+Below the verification/issue actions in the vehicle record, **See violation history** fetches `GET /api/officer/vehicles/:id/history` only when opened. `VehicleHistory` shows individual violations with name/code/description, date/time in Asia/Kolkata, location, challan number, fine snapshot, and payment status. History includes other officers' records and areas for that vehicle. Loading, error/retry, empty, and hide states are present. The history component is keyed by vehicle ID to reset when a different vehicle is loaded.
+
 ## Validation performed
 
 ### Earlier frontend validation
@@ -114,7 +124,7 @@ cd tars-frontend && npm run build
 cd tars-frontend && npx prettier --check src/features/admin/admin-console.tsx src/features/manager/manager-workspace.tsx src/features/officer/officer-workspace.tsx src/features/owner/owner-workspace.tsx
 ```
 
-Result: typecheck, production build, and Prettier check passed for the recent workspace changes. The manager overview and owner My Vehicles, Dashboard, and My Appeals pages were inspected in the browser. The manager title, bottom account/logout stack, absence or presence of the vehicle selector, and centered appeal status badge were observed. There is no frontend component test framework configured. Do not run `npm run build` against the same `.next` directory while `next dev` is running: this disrupted the local development page during verification. The dev server was restarted and the page loaded again.
+Result: typecheck, production build, and Prettier check passed for the recent workspace changes. The manager overview and owner My Vehicles, Dashboard, and My Appeals pages were inspected in the browser. The manager title, bottom account/logout stack, absence or presence of the vehicle selector, and centered appeal status badge were observed. There is no browser or standard DOM component test framework configured; the later officer regression tests use Node's test runner with a mocked React hook harness. Do not run `npm run build` against the same `.next` directory while `next dev` is running: this disrupted the local development page during verification. The dev server was restarted and the page loaded again.
 
 ### Latest manager and card validation
 
@@ -122,9 +132,24 @@ On 1 December 2026, `npm run typecheck`, Prettier, and `git diff --check` passed
 
 On 2 December 2026, `npm run typecheck`, `npm run build`, Prettier, and `git diff --check` passed after the assignment-date, evidence preview, and officer-heading changes. The production build ran after stopping the development server. The local browser verified the manager Assign/Create/Edit assignment dialogs, future Scheduled and restored Active states, the demo appeal image preview, all four officer page headings, and no horizontal overflow at 390px. The backend's existing suite passed 34 tests with one optional integration test skipped. No new test code was added.
 
+### Latest officer validation
+
+The latest implementation run on 2 December 2026 executed:
+
+```text
+cd tars-frontend
+node --test tests/officer-workspace.test.cjs
+npm run typecheck
+npm run format:check
+```
+
+All six officer regression tests passed, covering inline vehicle lookup, violation selection persistence, evidence preview activation, combined search/date/payment filters and clearing them, history loading, and history error/empty states. TypeScript passed. Modified frontend files were formatted with Prettier, and `git diff --check` passed. The project-wide format check still reports 16 existing unrelated files; these were left untouched. No production build was run for the latest officer changes while the development server was active.
+
+The authenticated visual review remains unfinished. The local page loaded and redirected to staff sign-in, but demo sign-in failed. Starting the API confirmed it could not connect to PostgreSQL. The temporary API process started for this check was stopped. Earlier successful browser reviews above predate these latest officer changes. Restore the local database connection, then review issued-record filters, stacked document lookup/history, inline issue workflow, evidence dialogs, and desktop/mobile layouts in the actual UI. The new history endpoint has mocked automated coverage, not a successful live PostgreSQL/browser check in this session.
+
 ## Unfinished work and cautions
 
-1. No browser-level suite is present. Add end-to-end coverage for login, owner OTP, manager appeal decisions, and fixed sidebar behavior when test code is authorized.
+1. No browser-level suite is present. Officer regression coverage exists in `tests/officer-workspace.test.cjs`, using a mocked hook harness rather than a real browser. Add end-to-end coverage for login, owner OTP, manager appeal decisions, and fixed sidebar behavior.
 
 2. Owner OTP delivery remains simulated. Coordinate with the backend before production use.
 
