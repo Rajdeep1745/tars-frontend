@@ -10,6 +10,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
+import { openDatePickerOnClick } from "@/lib/date-picker";
 
 type Violation = {
   id: string;
@@ -1062,6 +1063,7 @@ function ViolationDetailsModal({
           <input
             name="effectiveFrom"
             type="date"
+            onClick={openDatePickerOnClick}
             defaultValue={item.effectiveFrom}
             required
           />
@@ -1342,6 +1344,7 @@ function EditManagerAreaModal({
               <input
                 name="activeFrom"
                 type="date"
+                onClick={openDatePickerOnClick}
                 defaultValue={
                   item.activeFrom ?? new Date().toISOString().slice(0, 10)
                 }
@@ -1429,7 +1432,12 @@ function CreateViolationModal({
         </label>
         <label>
           Effective from
-          <input name="effectiveFrom" type="date" required />
+          <input
+            name="effectiveFrom"
+            type="date"
+            onClick={openDatePickerOnClick}
+            required
+          />
         </label>
         <div className="modal-actions">
           <button type="button" className="admin-secondary" onClick={onClose}>
@@ -1569,6 +1577,7 @@ function AssignManagerModal({
           <input
             name="activeFrom"
             type="date"
+            onClick={openDatePickerOnClick}
             defaultValue={new Date().toISOString().slice(0, 10)}
             required
           />

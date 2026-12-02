@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 import { MetricCard } from "@/components/metric-card";
+import { OwnerDocuments } from "./owner-documents";
+import { OwnerAddVehicle } from "./owner-add-vehicle";
 
 type Vehicle = {
   id: string;
@@ -27,10 +29,12 @@ type Challan = {
 type Payment = {
   id: string;
   challanId: string;
+  challanNumber: string;
   reference: string;
   amount: string;
   status: string;
   createdAt: string;
+  paidAt: string | null;
 };
 type Appeal = {
   id: string;
@@ -66,21 +70,13 @@ type Dashboard = {
   recentChallans: Challan[];
 };
 type List<T> = T[];
-type OwnerProfile = {
-  name: string;
-  mobile: string;
-  licenceNumber: string;
-};
-
 const links = [
   ["Dashboard", "/owner"],
   ["My Vehicles", "/owner/vehicles"],
   ["My Challans", "/owner/challans"],
   ["Payment History", "/owner/payments"],
-  ["Violation History", "/owner/history"],
   ["My Appeals", "/owner/appeals"],
   ["Notifications", "/owner/notifications"],
-  ["My Profile", "/owner/profile"],
 ] as const;
 const label: Record<string, string> = {
   unpaid: "Unpaid",
@@ -127,18 +123,32 @@ function Badge({ status }: { status: string }) {
   );
 }
 
+async function loadAllChallans(filter: string): Promise<Challan[]> {
+  const all: Challan[] = [];
+  for (let page = 1; ; page += 1) {
+    const separator = filter ? "&" : "?";
+    const batch = await api<Challan[]>(
+      `/challans${filter}${separator}page=${page}&limit=50`,
+    );
+    all.push(...batch);
+    if (batch.length < 50) return all;
+  }
+}
+
 export function OwnerWorkspace({
   view,
+  documentVehicleId,
 }: {
   view:
     | "dashboard"
     | "vehicles"
+    | "documents"
     | "challans"
     | "payments"
     | "history"
     | "appeals"
-    | "notifications"
-    | "profile";
+    | "notifications";
+  documentVehicleId?: string;
 }) {
   const router = useRouter();
   const { showAlert } = useAlert();
@@ -148,9 +158,15 @@ export function OwnerWorkspace({
   const [payments, setPayments] = useState<Payment[]>([]);
   const [appeals, setAppeals] = useState<Appeal[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [profile, setProfile] = useState<OwnerProfile>();
   const [sessionName, setSessionName] = useState("");
   const [selected, setSelected] = useState("");
+  useEffect(() => {
+    if (view !== "challans") return;
+    const vehicleId = new URLSearchParams(window.location.search).get(
+      "vehicleId",
+    );
+    if (vehicleId) setSelected(vehicleId);
+  }, [view]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -160,17 +176,20 @@ export function OwnerWorkspace({
   const [appealChallan, setAppealChallan] = useState("");
   const [evidence, setEvidence] = useState<EvidenceUpload[]>([]);
   const [submittingAppeal, setSubmittingAppeal] = useState(false);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [challanSearch, setChallanSearch] = useState("");
+  const [challanStatus, setChallanStatus] = useState("all");
   const title = useMemo(
     () =>
       ({
         dashboard: "Owner dashboard",
         vehicles: "My vehicles",
+        documents: "Vehicle documents",
         challans: "My challans",
         payments: "Payment history",
         history: "Violation history",
-        appeals: "My appeals",
+        appeals: "My Appeals",
         notifications: "Notifications",
-        profile: "My profile",
       })[view],
     [view],
   );
@@ -180,17 +199,12 @@ export function OwnerWorkspace({
     setLoading(true);
     setError("");
     try {
-      const challanFilter =
-        view === "challans"
-          ? "?paymentStatus=pending"
-          : view === "history"
-            ? "?paymentStatus=paid"
-            : "";
+      const challanFilter = view === "history" ? "?paymentStatus=paid" : "";
       const [dash, challanData, session] = await Promise.all([
         api<Dashboard>(
           `/dashboard${showVehicleSelector && selected ? `?vehicleId=${selected}` : ""}`,
         ),
-        api<List<Challan>>(`/challans${challanFilter}`),
+        loadAllChallans(challanFilter),
         api<{ name: string }>("/auth/session"),
       ]);
       setDashboard(dash);
@@ -203,7 +217,6 @@ export function OwnerWorkspace({
       if (view === "appeals") setAppeals(await api<List<Appeal>>("/appeals"));
       if (view === "notifications")
         setNotifications(await api<List<Notification>>("/notifications"));
-      if (view === "profile") setProfile(await api<OwnerProfile>("/profile"));
     } catch (err) {
       const issue = err as ApiError;
       if (
@@ -234,20 +247,26 @@ export function OwnerWorkspace({
     }
   }
   async function pay(challanId: string) {
+    if (payingId) return;
+    setPayingId(challanId);
     try {
-      const payment = await api<Payment & { reused: boolean }>(
-        `/challans/${challanId}/payment-intents`,
+      const payment = await api<Payment>(
+        `/challans/${challanId}/simulated-payment`,
         { method: "POST" },
       );
       showAlert(
-        "info",
-        `Payment ${payment.reference} is awaiting simulator confirmation. It will not be marked paid until a validated callback arrives.`,
+        "success",
+        `Demo payment for ${payment.challanNumber} recorded. The challan is paid.`,
       );
       await load();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Payment could not be started.",
+        err instanceof ApiError
+          ? err.message
+          : "Demo payment could not be recorded.",
       );
+    } finally {
+      setPayingId(null);
     }
   }
   async function submitAppeal(event: FormEvent) {
@@ -320,6 +339,30 @@ export function OwnerWorkspace({
   const visibleChallans = selected
     ? challans.filter((item) => item.vehicleId === selected)
     : challans;
+  const filteredChallans = visibleChallans.filter((item) => {
+    const matchesStatus =
+      challanStatus === "all" ||
+      (challanStatus === "unpaid"
+        ? item.paymentStatus !== "paid"
+        : item.paymentStatus === "paid");
+    const registration =
+      dashboard?.vehicles.find((vehicle) => vehicle.id === item.vehicleId)
+        ?.registration ?? "";
+    const query = challanSearch.trim().toLowerCase();
+    return (
+      matchesStatus &&
+      (!query ||
+        [
+          item.number,
+          registration,
+          item.location,
+          ...item.violations.map((violation) => violation.type),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query))
+    );
+  });
   return (
     <div className="min-h-dvh bg-[var(--color-cream-50)] lg:flex">
       <a
@@ -392,12 +435,23 @@ export function OwnerWorkspace({
               {title}
             </h1>
           </div>
+          {view === "vehicles" && <OwnerAddVehicle onCreated={load} />}
           {dashboard && showVehicleSelector && (
             <label className="block text-[15px] font-semibold text-[var(--color-ink)]">
               Selected vehicle
               <select
                 value={selected}
-                onChange={(event) => setSelected(event.target.value)}
+                onChange={(event) => {
+                  const vehicleId = event.target.value;
+                  setSelected(vehicleId);
+                  if (view === "challans")
+                    router.replace(
+                      vehicleId
+                        ? `/owner/challans?vehicleId=${encodeURIComponent(vehicleId)}`
+                        : "/owner/challans",
+                      { scroll: false },
+                    );
+                }}
                 className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 font-normal focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
               >
                 <option value="">All linked vehicles</option>
@@ -434,11 +488,15 @@ export function OwnerWorkspace({
                   records={dashboard?.recentChallans ?? []}
                   vehicles={dashboard?.vehicles ?? []}
                   onPay={pay}
+                  payingId={payingId}
                 />
               </>
             )}
             {view === "vehicles" && (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid max-w-[1500px] gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                {!dashboard?.vehicles.length && (
+                  <Empty text="No vehicles are linked to this account yet." />
+                )}
                 {dashboard?.vehicles.map((vehicle) => (
                   <article
                     key={vehicle.id}
@@ -455,42 +513,125 @@ export function OwnerWorkspace({
                       </div>
                       <Badge status={vehicle.status} />
                     </div>
-                    <Link
-                      href="/owner/challans"
-                      onClick={() => setSelected(vehicle.id)}
-                      className="mt-5 inline-flex min-h-11 items-center font-semibold text-[var(--color-rose-700)] underline"
-                    >
-                      View challans
-                    </Link>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <Link
+                        href={`/owner/challans?vehicleId=${encodeURIComponent(vehicle.id)}`}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-teal-800 px-4 text-[15px] font-bold text-teal-900 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      >
+                        View challans
+                      </Link>
+                      <Link
+                        href={`/owner/vehicles/${vehicle.id}/documents`}
+                        className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-wine-900)] px-4 text-[15px] font-bold text-white transition hover:bg-[var(--color-wine-950)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      >
+                        Upload documents
+                      </Link>
+                    </div>
                   </article>
                 ))}
               </div>
             )}
-            {(view === "challans" || view === "history") && (
+            {view === "documents" && documentVehicleId && (
+              <OwnerDocuments
+                vehicleId={documentVehicleId}
+                registration={
+                  dashboard?.vehicles.find(
+                    (item) => item.id === documentVehicleId,
+                  )?.registration
+                }
+              />
+            )}
+            {view === "challans" && (
+              <>
+                <div className="grid max-w-3xl gap-3 sm:grid-cols-[minmax(0,1fr)_190px]">
+                  <label className="text-[15px] font-semibold">
+                    Search challans
+                    <input
+                      type="search"
+                      value={challanSearch}
+                      onChange={(event) => setChallanSearch(event.target.value)}
+                      placeholder="Challan number, vehicle or violation"
+                      className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                    />
+                  </label>
+                  <label className="text-[15px] font-semibold">
+                    Payment status
+                    <select
+                      value={challanStatus}
+                      onChange={(event) => setChallanStatus(event.target.value)}
+                      className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                    >
+                      <option value="all">All statuses</option>
+                      <option value="unpaid">Unpaid</option>
+                      <option value="paid">Paid</option>
+                    </select>
+                  </label>
+                </div>
+                <p
+                  role="status"
+                  className="mt-3 text-[15px] text-[var(--color-muted)]"
+                >
+                  {filteredChallans.length} of {visibleChallans.length} challans
+                  shown
+                </p>
+                <Records
+                  records={filteredChallans}
+                  vehicles={dashboard?.vehicles ?? []}
+                  onPay={pay}
+                  payingId={payingId}
+                  empty="No challans match your search or filters."
+                />
+              </>
+            )}
+            {view === "history" && (
               <Records
                 records={visibleChallans}
                 vehicles={dashboard?.vehicles ?? []}
                 onPay={pay}
-                history={view === "history"}
+                payingId={payingId}
+                history
               />
             )}
-            {view === "payments" && (
-              <SimpleList
-                items={payments}
-                empty="No payment attempts have been recorded."
-                render={(item) => (
-                  <>
-                    <div>
-                      <strong>{item.reference}</strong>
-                      <p>
-                        {money(item.amount)} · {date(item.createdAt)}
-                      </p>
-                    </div>
-                    <Badge status={item.status} />
-                  </>
-                )}
-              />
-            )}
+            {view === "payments" &&
+              (payments.length ? (
+                <div className="grid max-w-[1500px] gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                  {payments.map((item) => (
+                    <article
+                      key={item.id}
+                      className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f0fafb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h2 className="min-w-0 break-words text-lg font-bold text-[var(--color-wine-900)]">
+                          {item.challanNumber}
+                        </h2>
+                        <Badge
+                          status={
+                            item.status === "successful" ? "paid" : item.status
+                          }
+                        />
+                      </div>
+                      <dl className="mt-5 grid gap-3 text-[15px]">
+                        <div>
+                          <dt className="font-bold text-[var(--color-muted)]">
+                            Payment date
+                          </dt>
+                          <dd>
+                            {item.paidAt ? date(item.paidAt) : "Not paid yet"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-bold text-[var(--color-muted)]">
+                            Amount
+                          </dt>
+                          <dd className="font-bold">{money(item.amount)}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <Empty text="No payments have been recorded." />
+              ))}
             {view === "appeals" && (
               <div className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
                 <form
@@ -541,25 +682,9 @@ export function OwnerWorkspace({
                     support your appeal.
                   </p>
                   <div className="mt-4">
-                    <label
-                      htmlFor="appeal-evidence"
-                      className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--color-wine-900)] px-4 text-[15px] font-bold text-[var(--color-wine-900)] transition hover:bg-[var(--color-cream-100)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--color-rose-500)]"
-                    >
-                      Upload evidence
-                    </label>
-                    <input
-                      id="appeal-evidence"
-                      type="file"
-                      multiple
-                      accept="application/pdf,image/png,video/*"
-                      onChange={(event) =>
-                        void selectEvidence(event.target.files)
-                      }
-                      className="sr-only"
-                    />
                     {evidence.length > 0 && (
                       <ul
-                        className="mt-3 grid gap-2"
+                        className="mb-3 grid gap-2"
                         aria-label="Selected evidence files"
                       >
                         {evidence.map((file) => (
@@ -586,13 +711,33 @@ export function OwnerWorkspace({
                         ))}
                       </ul>
                     )}
+                    <div className="flex flex-wrap justify-end gap-3">
+                      <label
+                        htmlFor="appeal-evidence"
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--color-wine-900)] px-4 text-[15px] font-bold text-[var(--color-wine-900)] transition hover:bg-[var(--color-cream-100)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--color-rose-500)]"
+                      >
+                        Upload evidence
+                      </label>
+                      <input
+                        id="appeal-evidence"
+                        type="file"
+                        multiple
+                        accept="application/pdf,image/png,video/*"
+                        onChange={(event) =>
+                          void selectEvidence(event.target.files)
+                        }
+                        className="sr-only"
+                      />
+                      <button
+                        disabled={submittingAppeal}
+                        className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white hover:bg-[var(--color-wine-800)] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {submittingAppeal
+                          ? "Submitting appeal…"
+                          : "Submit appeal"}
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    disabled={submittingAppeal}
-                    className="mt-4 min-h-11 rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white hover:bg-[var(--color-wine-800)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {submittingAppeal ? "Submitting appeal…" : "Submit appeal"}
-                  </button>
                 </form>
                 <SimpleList
                   items={appeals}
@@ -677,33 +822,6 @@ export function OwnerWorkspace({
                 />
               </>
             )}
-            {view === "profile" && profile && (
-              <article className="max-w-xl rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-6 shadow-[0_12px_24px_#0b2d3f0d]">
-                <h2 className="text-xl font-bold text-[var(--color-wine-900)]">
-                  Verified account details
-                </h2>
-                <dl className="mt-5 grid gap-4 text-[var(--color-muted)]">
-                  <div>
-                    <dt className="text-[15px] font-bold text-[var(--color-ink)]">
-                      Name
-                    </dt>
-                    <dd>{profile.name}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[15px] font-bold text-[var(--color-ink)]">
-                      Registered mobile
-                    </dt>
-                    <dd>{profile.mobile}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[15px] font-bold text-[var(--color-ink)]">
-                      Driving licence
-                    </dt>
-                    <dd>{profile.licenceNumber}</dd>
-                  </div>
-                </dl>
-              </article>
-            )}
           </section>
         )}
       </main>
@@ -732,28 +850,33 @@ function Records({
   records,
   vehicles,
   onPay,
+  payingId,
   history = false,
+  empty,
 }: {
   records: Challan[];
   vehicles: Vehicle[];
   onPay: (id: string) => Promise<void>;
+  payingId: string | null;
   history?: boolean;
+  empty?: string;
 }) {
   if (!records.length)
     return (
       <Empty
         text={
-          history
+          empty ??
+          (history
             ? "No violation history for the selected vehicle."
-            : "No challans match the selected vehicle."
+            : "No challans match the selected vehicle.")
         }
       />
     );
   return (
-    <div className="mt-6 grid gap-5 md:grid-cols-2">
+    <div className="mt-6 grid max-w-[1500px] gap-4 md:grid-cols-2 2xl:grid-cols-3">
       {records.map((item) => (
         <article
-          className="flex min-h-[270px] flex-col rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f0fafb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
+          className="flex flex-col rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f0fafb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
           key={item.id}
         >
           <div className="flex items-start justify-between gap-3">
@@ -768,7 +891,7 @@ function Records({
             <Badge status={item.paymentStatus} />
           </div>
           <dl className="mt-5 grid gap-3 text-[15px]">
-            <div className="grid grid-cols-[88px_1fr] gap-2">
+            <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
               <dt className="font-semibold text-[var(--color-muted)]">
                 Vehicle
               </dt>
@@ -777,17 +900,17 @@ function Records({
                   ?.registration ?? "Linked vehicle"}
               </dd>
             </div>
-            <div className="grid grid-cols-[88px_1fr] gap-2">
+            <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
               <dt className="font-semibold text-[var(--color-muted)]">
                 Date & time
               </dt>
               <dd>{date(item.issuedAt)}</dd>
             </div>
-            <div className="grid grid-cols-[88px_1fr] gap-2">
+            <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
               <dt className="font-semibold text-[var(--color-muted)]">Venue</dt>
               <dd>{item.location}</dd>
             </div>
-            <div className="grid grid-cols-[88px_1fr] gap-2">
+            <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 mb-2">
               <dt className="font-semibold text-[var(--color-muted)]">
                 Violation
               </dt>
@@ -799,7 +922,7 @@ function Records({
                           `${violation.type} (${money(violation.amount)})`,
                       )
                       .join(" · ")
-                  : "Traffic violation recorded"}
+                  : "Violation details unavailable"}
               </dd>
             </div>
           </dl>
@@ -807,12 +930,13 @@ function Records({
             <strong className="text-lg text-[var(--color-wine-900)]">
               {money(item.total)}
             </strong>
-            {!history && item.paymentStatus === "unpaid" && (
+            {!history && item.paymentStatus !== "paid" && (
               <button
                 onClick={() => void onPay(item.id)}
-                className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-4 text-[15px] font-bold text-white hover:bg-[var(--color-wine-800)]"
+                disabled={Boolean(payingId)}
+                className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-4 text-[15px] font-bold text-white hover:bg-[var(--color-wine-800)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Pay challan
+                {payingId === item.id ? "Recording payment…" : "Pay challan"}
               </button>
             )}
           </div>

@@ -10,12 +10,13 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, API_URL } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 import { MetricCard } from "@/components/metric-card";
+import { openDatePickerOnClick } from "@/lib/date-picker";
 
 type Section =
-  "Overview" | "Verify documents" | "Issue challan" | "Issued challans";
+  "Overview" | "Vehicle details" | "Issue challan" | "Issued challans";
 type Vehicle = {
   id: string;
   registration: string;
@@ -27,10 +28,14 @@ type Vehicle = {
   documents: Document[];
 };
 type Document = {
+  id: string;
   type: string;
+  label?: string;
+  fileName?: string;
   number?: string;
   validUntil?: string;
   status: string;
+  verificationNote?: string;
 };
 type Violation = {
   id: string;
@@ -49,6 +54,16 @@ type Challan = {
   registration: string;
   violations: string[];
 };
+type UnpaidChallan = Pick<
+  Challan,
+  | "id"
+  | "number"
+  | "issuedAt"
+  | "location"
+  | "total"
+  | "paymentStatus"
+  | "violations"
+>;
 type Overview = {
   officer: { name: string; area: string };
   metrics: { label: string; value: string }[];
@@ -58,13 +73,13 @@ type FileData = { name: string; type: string; size: number; data: string };
 
 const sections: Section[] = [
   "Overview",
-  "Verify documents",
+  "Vehicle details",
   "Issue challan",
   "Issued challans",
 ];
 const sectionDescriptions: Record<Section, string> = {
   Overview: "Your area, recent enforcement records, and field actions.",
-  "Verify documents": "Find a vehicle and review its documents and history.",
+  "Vehicle details": "Find a vehicle and review its documents and history.",
   "Issue challan": "Record a violation and issue an e-challan.",
   "Issued challans": "Review your issued challans and payment status.",
 };
@@ -141,6 +156,10 @@ export function OfficerWorkspace() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [unpaidVisible, setUnpaidVisible] = useState(false);
+  const [unpaidEntries, setUnpaidEntries] = useState<UnpaidChallan[]>([]);
+  const [unpaidLoading, setUnpaidLoading] = useState(false);
+  const [unpaidError, setUnpaidError] = useState("");
   useEffect(() => {
     if (error) showAlert("danger", error);
   }, [error, showAlert]);
@@ -189,6 +208,7 @@ export function OfficerWorkspace() {
     event.preventDefault();
     setError("");
     setVehicle(undefined);
+    setUnpaidVisible(false);
     setSubmitting(true);
     try {
       const result = await api<Vehicle>(
@@ -204,6 +224,34 @@ export function OfficerWorkspace() {
       setSubmitting(false);
     }
   }
+  async function showUnpaidChallans() {
+    if (!vehicle) return;
+    if (unpaidVisible) {
+      setUnpaidVisible(false);
+      return;
+    }
+    setUnpaidVisible(true);
+    await loadUnpaidChallans();
+  }
+  async function loadUnpaidChallans() {
+    if (!vehicle) return;
+    setUnpaidLoading(true);
+    setUnpaidError("");
+    try {
+      const challans = await api<UnpaidChallan[]>(
+        `/officer/vehicles/${vehicle.id}/unpaid-challans`,
+      );
+      setUnpaidEntries(challans);
+    } catch (cause) {
+      setUnpaidError(
+        cause instanceof ApiError
+          ? cause.message
+          : "Unpaid challans could not be loaded.",
+      );
+    } finally {
+      setUnpaidLoading(false);
+    }
+  }
   async function saveVerification(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!vehicle) return;
@@ -215,12 +263,17 @@ export function OfficerWorkspace() {
         method: "POST",
         body: JSON.stringify({
           verifications: vehicle.documents.map((document) => ({
-            documentType: document.type,
-            outcome: form.get(`outcome-${document.type}`),
-            note: form.get(`note-${document.type}`) || undefined,
+            documentId: document.id,
+            outcome: form.get(`outcome-${document.id}`),
+            note: form.get(`note-${document.id}`) || undefined,
           })),
         }),
       });
+      setVehicle(
+        await api<Vehicle>(
+          `/officer/vehicles?registration=${encodeURIComponent(vehicle.registration)}`,
+        ),
+      );
       showAlert(
         "success",
         "Document verification was recorded in the enforcement audit trail.",
@@ -371,7 +424,7 @@ export function OfficerWorkspace() {
               </p>
             </div>
           </div>
-          <form onSubmit={saveVerification}>
+          <form id="vehicle-verification" onSubmit={saveVerification}>
             <fieldset>
               <legend className="font-bold text-[var(--color-wine-900)]">
                 Document verification
@@ -380,12 +433,12 @@ export function OfficerWorkspace() {
                 {vehicle.documents.length ? (
                   vehicle.documents.map((document) => (
                     <div
-                      key={document.type}
+                      key={document.id}
                       className="grid gap-3 rounded-xl border border-[var(--color-border)] p-4 md:grid-cols-[1fr_160px_1fr]"
                     >
                       <div>
                         <strong className="capitalize">
-                          {document.type.replaceAll("_", " ")}
+                          {document.label ?? document.type.replaceAll("_", " ")}
                         </strong>
                         <p className="mt-1 text-[15px] text-[var(--color-muted)]">
                           {document.number ?? "Number unavailable"}
@@ -396,15 +449,30 @@ export function OfficerWorkspace() {
                         <div className="mt-2">
                           <Status value={document.status} />
                         </div>
+                        <a
+                          href={`${API_URL}/officer/vehicles/${vehicle.id}/documents/${document.id}/file`}
+                          className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                        >
+                          Download {document.fileName ?? "uploaded document"}
+                        </a>
+                        {document.verificationNote && (
+                          <p className="mt-2 text-[15px] text-[var(--color-muted)]">
+                            Officer note: {document.verificationNote}
+                          </p>
+                        )}
                       </div>
                       <label className="text-[15px] font-bold">
                         Outcome
                         <select
-                          name={`outcome-${document.type}`}
+                          name={`outcome-${document.id}`}
                           defaultValue={
-                            document.status === "available"
-                              ? "verified"
-                              : "issue_found"
+                            outcomes.includes(
+                              document.status as (typeof outcomes)[number],
+                            )
+                              ? document.status
+                              : document.status === "available"
+                                ? "verified"
+                                : "issue_found"
                           }
                           className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-2 font-normal"
                         >
@@ -418,7 +486,8 @@ export function OfficerWorkspace() {
                       <label className="text-[15px] font-bold">
                         Note
                         <input
-                          name={`note-${document.type}`}
+                          name={`note-${document.id}`}
+                          defaultValue={document.verificationNote ?? ""}
                           maxLength={500}
                           placeholder="Optional observation"
                           className="mt-1 min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 font-normal"
@@ -433,24 +502,90 @@ export function OfficerWorkspace() {
                 )}
               </div>
             </fieldset>
-            {vehicle.documents.length > 0 && (
-              <button
-                disabled={submitting}
-                className="mt-4 min-h-11 rounded-lg border border-[var(--color-wine-900)] px-4 font-bold text-[var(--color-wine-900)] disabled:opacity-50"
-              >
-                {submitting ? "Saving…" : "Save verification"}
-              </button>
-            )}
           </form>
-          <button
-            hidden={section === "Issue challan"}
-            onClick={() => setSection("Issue challan")}
-            className="min-h-11 w-fit rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white"
-          >
-            Issue e-challan for this vehicle
-          </button>
-          {section === "Verify documents" && (
-            <VehicleHistory key={vehicle.id} vehicle={vehicle} />
+          <VehicleHistory
+            key={vehicle.id}
+            vehicle={vehicle}
+            actions={
+              <>
+                {vehicle.documents.length > 0 && (
+                  <button
+                    form="vehicle-verification"
+                    disabled={submitting}
+                    className="min-h-11 rounded-lg border border-[var(--color-wine-900)] px-4 font-bold text-[var(--color-wine-900)] disabled:opacity-50"
+                  >
+                    {submitting ? "Saving…" : "Save verification"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSection("Issue challan")}
+                  className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-4 font-bold text-white"
+                >
+                  Issue e-challan for this vehicle
+                </button>
+              </>
+            }
+            historyAction={
+              <button
+                type="button"
+                aria-expanded={unpaidVisible}
+                aria-controls="vehicle-unpaid-challans"
+                onClick={() => void showUnpaidChallans()}
+                className="min-h-11 rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 hover:bg-teal-50"
+              >
+                {unpaidVisible ? "Hide unpaid challans" : "See unpaid challans"}
+              </button>
+            }
+          />
+          {section === "Vehicle details" && unpaidVisible && (
+            <section id="vehicle-unpaid-challans" aria-busy={unpaidLoading}>
+              <h3 className="mb-3 text-lg font-bold">
+                Unpaid challans · {vehicle.registration}
+              </h3>
+              {unpaidLoading ? (
+                <p role="status">Loading unpaid challans…</p>
+              ) : unpaidError ? (
+                <div role="alert">
+                  <p>{unpaidError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadUnpaidChallans()}
+                    className="min-h-11 font-bold underline"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : unpaidEntries.length ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {unpaidEntries.map((entry) => (
+                    <article
+                      key={entry.id}
+                      className="rounded-xl border border-teal-100 bg-white p-4"
+                    >
+                      <strong className="block">{entry.number}</strong>
+                      <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                        {new Date(entry.issuedAt).toLocaleDateString("en-IN")} ·{" "}
+                        {entry.location}
+                      </p>
+                      <p className="mt-2 text-[15px]">
+                        {entry.violations.length
+                          ? entry.violations.join(" · ")
+                          : "Violation details unavailable"}
+                      </p>
+                      <p className="mt-2 text-[15px] font-bold">
+                        ₹{Number(entry.total).toFixed(2)}
+                      </p>
+                      <div className="mt-3">
+                        <Status value={entry.paymentStatus} />
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <Empty>No unpaid challans were found for this vehicle.</Empty>
+              )}
+            </section>
           )}
         </div>
       ) : (
@@ -490,7 +625,7 @@ export function OfficerWorkspace() {
             <Panel title="Field actions">
               <div className="grid gap-3">
                 <button
-                  onClick={() => setSection("Verify documents")}
+                  onClick={() => setSection("Vehicle details")}
                   className="min-h-12 rounded-lg bg-[var(--color-wine-900)] px-4 text-left font-bold text-white transition hover:bg-[var(--color-wine-950)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]"
                 >
                   Search and verify vehicle
@@ -506,7 +641,7 @@ export function OfficerWorkspace() {
           </div>
         </>
       )}
-      {section === "Verify documents" && (
+      {section === "Vehicle details" && (
         <div className="grid gap-6">
           {vehicleSearch}
           {vehicleRecord}
@@ -516,7 +651,6 @@ export function OfficerWorkspace() {
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="grid min-w-0 gap-6">
             {vehicleSearch}
-            {vehicle && vehicleRecord}
             <Panel title="Issue e-challan">
               <form onSubmit={issueChallan} className="grid gap-6">
                 <fieldset>
@@ -962,6 +1096,7 @@ function IssuedRecords({ records }: { records: Challan[] }) {
           Issued from
           <input
             type="date"
+            onClick={openDatePickerOnClick}
             value={from}
             max={through || undefined}
             onChange={(event) => setFrom(event.target.value)}
@@ -972,6 +1107,7 @@ function IssuedRecords({ records }: { records: Challan[] }) {
           Issued through
           <input
             type="date"
+            onClick={openDatePickerOnClick}
             value={through}
             min={from || undefined}
             onChange={(event) => setThrough(event.target.value)}
@@ -1035,7 +1171,15 @@ type HistoryEntry = {
   paymentStatus: string;
   amount: string;
 };
-function VehicleHistory({ vehicle }: { vehicle: Vehicle }) {
+function VehicleHistory({
+  vehicle,
+  actions,
+  historyAction,
+}: {
+  vehicle: Vehicle;
+  actions: React.ReactNode;
+  historyAction: React.ReactNode;
+}) {
   const [visible, setVisible] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1060,15 +1204,21 @@ function VehicleHistory({ vehicle }: { vehicle: Vehicle }) {
   }
   return (
     <div>
-      <button
-        type="button"
-        aria-expanded={visible}
-        aria-controls="vehicle-history"
-        onClick={() => (visible ? setVisible(false) : void load())}
-        className="min-h-11 rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-600"
-      >
-        {visible ? "Hide violation history" : "See violation history"}
-      </button>
+      <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">{actions}</div>
+        <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
+          {historyAction}
+          <button
+            type="button"
+            aria-expanded={visible}
+            aria-controls="vehicle-history"
+            onClick={() => (visible ? setVisible(false) : void load())}
+            className="min-h-11 rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-600"
+          >
+            {visible ? "Hide violation history" : "See violation history"}
+          </button>
+        </div>
+      </div>
       {visible && (
         <section id="vehicle-history" className="mt-5" aria-busy={loading}>
           <h3 className="mb-3 text-lg font-bold">

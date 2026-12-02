@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { api, ApiError, API_URL } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 import { MetricCard } from "@/components/metric-card";
+import { openDatePickerOnClick } from "@/lib/date-picker";
 
 type Officer = {
   id: string;
@@ -245,6 +246,7 @@ function AssignmentDateField({ defaultValue }: { defaultValue?: string }) {
       <input
         name="activeFrom"
         type="date"
+        onClick={openDatePickerOnClick}
         required
         defaultValue={defaultValue ?? localToday}
         className="mt-2 min-h-12 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 font-normal focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-rose-500)]"
@@ -966,6 +968,7 @@ export function ManagerWorkspace() {
                 From
                 <input
                   type="date"
+                  onClick={openDatePickerOnClick}
                   value={draftFilters.from}
                   onChange={(event) =>
                     setDraftFilters({
@@ -980,6 +983,7 @@ export function ManagerWorkspace() {
                 To
                 <input
                   type="date"
+                  onClick={openDatePickerOnClick}
                   value={draftFilters.to}
                   onChange={(event) =>
                     setDraftFilters({ ...draftFilters, to: event.target.value })

@@ -5,10 +5,13 @@ import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 
 type Stage = "identity" | "otp";
+type Mode = "sign_in" | "sign_up";
 export function OwnerAccess() {
   const router = useRouter();
   const { showAlert } = useAlert();
   const [stage, setStage] = useState<Stage>("identity");
+  const [mode, setMode] = useState<Mode>("sign_in");
+  const [name, setName] = useState("");
   const [mobile, setMobile] = useState("9876543210");
   const [licenceNumber, setLicence] = useState("KA01 20210001234");
   const [challengeId, setChallengeId] = useState("");
@@ -25,8 +28,15 @@ export function OwnerAccess() {
     setError("");
     try {
       const result = await api<{ challengeId: string; demoCode?: string }>(
-        "/auth/owner/start",
-        { method: "POST", body: JSON.stringify({ mobile, licenceNumber }) },
+        mode === "sign_up" ? "/auth/owner/signup/start" : "/auth/owner/start",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: mode === "sign_up" ? name.trim() : undefined,
+            mobile,
+            licenceNumber,
+          }),
+        },
       );
       setChallengeId(result.challengeId);
       setDemoCode(result.demoCode ?? "");
@@ -48,10 +58,17 @@ export function OwnerAccess() {
     setError("");
     try {
       const result = await api<{ redirectTo: string }>(
-        "/auth/owner/verify-otp",
+        mode === "sign_up"
+          ? "/auth/owner/signup/verify-otp"
+          : "/auth/owner/verify-otp",
         { method: "POST", body: JSON.stringify({ challengeId, otp }) },
       );
-      showAlert("success", "Signed in successfully.");
+      showAlert(
+        "success",
+        mode === "sign_up"
+          ? "Owner account created."
+          : "Signed in successfully.",
+      );
       router.replace(result.redirectTo);
     } catch (err) {
       setError(
@@ -97,7 +114,11 @@ export function OwnerAccess() {
           className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
           disabled={loading}
         >
-          {loading ? "Verifying…" : "Verify and continue"}
+          {loading
+            ? "Verifying…"
+            : mode === "sign_up"
+              ? "Create account"
+              : "Verify and continue"}
         </button>
         <button
           className="w-full py-3 text-[15px] text-[var(--color-wine-900)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-wine-900)]"
@@ -110,6 +131,29 @@ export function OwnerAccess() {
     );
   return (
     <form onSubmit={start} className="mt-[30px] space-y-[18px]">
+      <h3 className="text-xl font-bold text-[var(--color-wine-900)]">
+        {mode === "sign_up" ? "Create a vehicle owner account" : "Sign in"}
+      </h3>
+      {mode === "sign_up" && (
+        <div>
+          <label
+            className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
+            htmlFor="owner-name"
+          >
+            Vehicle owner name
+          </label>
+          <input
+            className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
+            id="owner-name"
+            autoComplete="name"
+            minLength={2}
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+          />
+        </div>
+      )}
       <div>
         <label
           className="mb-2 block text-[15px] font-bold text-[var(--color-ink)]"
@@ -146,11 +190,30 @@ export function OwnerAccess() {
         className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
         disabled={loading}
       >
-        {loading ? "Checking details…" : "Continue to verification"}
+        {loading
+          ? "Checking details…"
+          : mode === "sign_up"
+            ? "Continue to sign up"
+            : "Continue to verification"}
       </button>
       <p className="text-center text-[15px] leading-relaxed text-[var(--color-muted)]">
-        We use both verified details together to protect your vehicle records.
+        {mode === "sign_up"
+          ? "Your driving licence number will be shared across all vehicles you add."
+          : "We use both verified details together to protect your vehicle records."}
       </p>
+      <button
+        type="button"
+        onClick={() => {
+          setMode(mode === "sign_in" ? "sign_up" : "sign_in");
+          setName("");
+          setMobile("");
+          setLicence("");
+          setError("");
+        }}
+        className="min-h-11 w-full rounded-lg border border-teal-800 px-4 text-[15px] font-bold text-teal-900 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+      >
+        {mode === "sign_up" ? "Back to sign in" : "New owner? Sign up"}
+      </button>
     </form>
   );
 }

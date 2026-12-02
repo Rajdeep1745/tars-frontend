@@ -22,8 +22,8 @@ export default function OwnerSignInPage() {
             Your road records, securely connected.
           </h1>
           <p className="max-w-[430px] leading-[1.7] text-[var(--color-cream-100)]">
-            Verify your registered mobile number and driving licence to access
-            your linked vehicle records.
+            Sign in or create a vehicle owner account with your mobile number
+            and driving licence.
           </p>
         </div>
         <div className="hidden text-[15px] text-[var(--color-cream-100)] sm:block">
@@ -42,7 +42,7 @@ export default function OwnerSignInPage() {
             Access your records
           </h2>
           <p className="leading-relaxed text-[#765566]">
-            Use the mobile number and driving licence linked to your account.
+            Use your mobile number and driving licence to continue.
           </p>
           <OwnerAccess />
           <p className="mt-6 text-center text-[15px] text-[#765566]">

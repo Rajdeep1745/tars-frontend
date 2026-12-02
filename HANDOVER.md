@@ -106,7 +106,7 @@ Manager, officer, and owner metric cards use `MetricCard` with one white-to-blue
 
 ### Officer workflow updates — 2 December 2026
 
-`src/features/officer/officer-workspace.tsx` now labels the document tab **Verify documents**. Its registration search is a horizontal search bar on larger screens with the vehicle record below it; controls stack on smaller screens. The existing search and document verification controls are also available inside **Issue challan**, so officers can find a vehicle, review its documents, save verification, select violations, and issue without switching tabs. The separate Verify documents tab remains available.
+The officer document tab is now **Vehicle details**. Its registration search is a horizontal search bar on larger screens with the vehicle record below it; controls stack on smaller screens. The issue challan section uses its own vehicle search and compact context without repeating the full vehicle record.
 
 Violation selection filters by name, code, and description; selections remain selected when the search changes. Location, observations, and evidence inputs retain their existing behavior. The Issue review card is compact, green, content-height, and sticky at the desktop `xl` breakpoint; it flows normally on smaller screens. Evidence filenames open a native dialog for image/PDF preview, with a Close preview button and Escape support; object URLs are revoked on cleanup.
 
@@ -156,3 +156,11 @@ The authenticated visual review remains unfinished. The local page loaded and re
 3. On 1 December 2026, the staff mobile and OTP flow completed in the local browser, opened the administrator workspace, and displayed the manager list with mobile numbers. The edit-area dialog now includes the selected manager's current area alongside unassigned areas and offers Remove assignment. The production build and typecheck passed before the earlier browser review.
 
 4. Preserve user changes. Do not use destructive Git commands without explicit approval.
+
+### Owner signup and officer vehicle details — 2 December 2026
+
+Owner signup at `/owner/sign-in` now asks for vehicle owner name, mobile number, and a unique driving licence number. The backend retains the name through OTP verification and stores it with the owner. The licence number remains shared across the owner's linked vehicles.
+
+On the officer **Vehicle details** page, **See unpaid challans** appears beside **See violation history** in the vehicle record rather than in the search bar. The unpaid list expands below the record actions. Each uploaded document's verification control uses its uploaded document ID. An existing **Not Available** status now selects **Not Available** in the outcome control, and an existing officer note is prefilled. Saving reloads the vehicle record so the current status appears. The backend keeps one current verification per uploaded document; see the backend handover for migration 019 and archival of old rows.
+
+For this change, `npm run typecheck` and the final `npm run build` passed. The six existing officer component tests passed after updating their expectations for the Vehicle details label and the compact issue section; the user explicitly approved test changes. An authenticated local browser session on isolated ports 3002/4001 displayed the vehicle and its uploaded documents. At the default 780px viewport, the unpaid and history buttons initially split across rows; grouping them kept them side by side on a shared row. The same two buttons also stayed side by side at 390px. The browser session did not submit a verification, so the saved Not Available state was checked from the component and repository logic rather than by changing the demo record.

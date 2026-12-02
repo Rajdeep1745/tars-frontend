@@ -129,7 +129,7 @@ test("issue challan searches for a vehicle without changing sections", async () 
   assert.equal(app.states[0], "Issue challan");
   assert.equal(app.states[4].id, "vehicle-1");
   assert.ok(
-    app.render().some((n) => n.props?.children === "Document verification"),
+    app.render().every((n) => n.props?.children !== "Document verification"),
   );
 });
 
@@ -236,7 +236,7 @@ test("vehicle history loads on demand and shows each violation", async () => {
     amount: "500",
   };
   const app = workspace([entry]);
-  app.states[0] = "Verify documents";
+  app.states[0] = "Vehicle details";
   app.states[4] = {
     id: "vehicle-1",
     registration: "KA01AB1234",
@@ -257,7 +257,7 @@ test("vehicle history loads on demand and shows each violation", async () => {
 test("vehicle history supports failure retry and empty records", async () => {
   for (const response of [[], new Error("History unavailable")]) {
     const app = workspace(response);
-    app.states[0] = "Verify documents";
+    app.states[0] = "Vehicle details";
     app.states[4] = {
       id: "vehicle-1",
       registration: "KA01AB1234",

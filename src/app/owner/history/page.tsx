@@ -1,4 +1,5 @@
-import { OwnerWorkspace } from "@/features/owner/owner-workspace";
+import { redirect } from "next/navigation";
+
 export default function OwnerHistoryPage() {
-  return <OwnerWorkspace view="history" />;
+  redirect("/owner/challans");
 }
