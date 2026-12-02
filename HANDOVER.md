@@ -1,6 +1,6 @@
 # TARS Frontend Handover
 
-Updated on 1 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Both repository working trees were clean at this handover check; preserve any later user changes.
+Updated on 2 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Both repository working trees were clean before this handover edit; preserve any later user changes.
 
 ## Runtime
 
@@ -33,7 +33,8 @@ npm run typecheck
 - `src/features/auth/staff-sign-in.tsx` — staff mobile and OTP form.
 - `src/features/auth/owner-access.tsx` — mobile/licence then OTP flow.
 - `src/features/admin/admin-console.tsx` — violation, fine, manager, area, and audit UI.
-- `src/features/manager/manager-workspace.tsx` — manager overview, officers, assignments, scoped appeals/evidence links, and reports.
+- `src/features/manager/manager-workspace.tsx` — manager overview, officer assignment and account controls, scoped appeals/evidence links, and reports.
+- `src/components/metric-card.tsx` — shared white-to-blue metric card for manager, officer, and owner dashboards.
 - `src/features/officer/officer-workspace.tsx` — officer field dashboard, vehicle/document lookup, document verification, e-challan issuance/evidence, and issued-challan payment-status table.
 - `src/features/owner/owner-workspace.tsx` — owner dashboard, vehicles, status-separated challans/history, payments, evidence-backed appeals, notifications, profile.
 
@@ -41,7 +42,7 @@ The owner sign-in page intentionally uses the staff sign-in’s two-panel struct
 
 ### Sidebar and challan UI
 
-All four role workspaces place the account section at the bottom of the sidebar and the full-width logout button beneath it. Admin, owner, manager, and officer desktop sidebars are fixed to the viewport in their workspace components, with hidden sidebar vertical overflow. Main content is offset by `260px` for admin, `lg:ml-[245px]` for manager/officer, and `lg:ml-64` for owner. The decorative **Secure session** pill has been removed from the workspaces. Admin and manager overview screens each have a visible **Overview** page title.
+All four role workspaces place the account section at the bottom of the sidebar and a red, full-width logout button beneath it. Admin, owner, manager, and officer desktop sidebars are fixed to the viewport in their workspace components, with hidden sidebar vertical overflow. Main content is offset by `260px` for admin, `lg:ml-[245px]` for manager/officer, and `lg:ml-64` for owner. The decorative **Secure session** pill has been removed from the workspaces. Admin and manager overview screens each have a visible **Overview** page title.
 
 The owner **Selected vehicle** control appears only on My Challans, Violation History, and My Appeals. The choice filters the challan lists and the eligible challan choices in the appeal form; existing appeal history remains visible for all linked vehicles. Dashboard, My Vehicles, Payment History, Notifications, and My Profile have no selector. The sidebar owner name comes from `GET /auth/session`; the full `GET /profile` data is fetched only on My Profile. Appeal status badges center their text and do not stretch to the height of the appeal card heading.
 
@@ -63,9 +64,9 @@ Removing a manager through the admin UI permanently deletes the user and their a
 
 The requirements baseline is `C:\Users\Dell\Desktop\SE lab\Gr07_Assign2.3Final.pdf`. FR-9 covers creating manager credentials and FR-10 covers area assignment; neither specifies an account activation/deactivation control. The admin UI therefore has no status toggle or account-status badge. The edit-area modal shows only the selected manager's area, not the full list of current area assignments. The account removal action remains because the user requested it directly.
 
-The overview's manager count uses all managers with an area assignment, including future assignments. Area choices in create, edit, and assign dialogs exclude areas assigned to another manager, and the create/assign dialogs identify current area holders.
+The overview's manager count uses all managers with an area assignment, including future assignments. Area choices in create, edit, and assign dialogs exclude areas assigned to another manager. Editing an assignment includes that manager's current area as the selected option, so its start date can be changed without choosing an area again. The create/assign dialogs identify current area holders.
 
-The local database now has no `users.is_active` column. Every user has one fixed text role and a unique mobile number; staff and owners use OTP. Owner sign-in also requires a driving licence. The UI no longer displays account status or officer status. Manager removal permanently deletes the user and assignment rows.
+The local database now has no general `users.is_active` column. Every user has one fixed text role and a unique mobile number; staff and owners use OTP. Owner sign-in also requires a driving licence. The admin manager UI has no account-status control; the manager officer roster displays the officer-specific Active/Inactive state. Manager removal permanently deletes the user and assignment rows.
 
 Admin account and assignment actions use system-admin-only API routes. Inline action banners across auth and all role workspaces were removed in favor of the global alert provider. Loading and empty states remain in their page context.
 
@@ -77,7 +78,7 @@ The administrator sidebar has an **Areas** tab. It lists area name, active/inact
 
 The **Assign area** modal contains only the manager, available area, and `active_from` date fields; its previous current-assignment list was removed. Manager cards and the Areas tab derive assignment status from the date: future is Scheduled, today or earlier is Active. The overview shows the total assigned managers and how many are scheduled. The latest local browser view showed two assigned managers, one scheduled. Scheduled managers cannot sign in or access manager-scoped records until the date arrives.
 
-Migration 013 removes only `area_manager_assignments.active_to`; officer assignment history still uses its separate `active_to`. A local browser review on 1 December 2026 confirmed the Areas tab, Add area form, and simplified Assign area modal. `npm run typecheck` and Prettier passed for this update. The backend standard suite passed 34 tests with one optional integration test skipped; the optional setup integration was run separately against a disposable PostgreSQL database and passed both tests.
+Migration 013 removes `area_manager_assignments.active_to`; migration 016 removes `officer_area_assignments.area_id` and `active_to`. A local browser review on 1 December 2026 confirmed the Areas tab, Add area form, and simplified Assign area modal. `npm run typecheck` and Prettier passed for that update. The backend standard suite passed 34 tests with one optional integration test skipped; the optional setup integration was run separately against a disposable PostgreSQL database and passed both tests.
 
 ### Card and development sign-in update
 
@@ -85,9 +86,27 @@ The Area managers cards now arrange identity and assignment details horizontally
 
 Staff and owner sign-in say that the random six-digit development code is shown on screen. The backend verifies an encrypted five-minute challenge token without storing OTP or login-attempt rows. Production start routes return `OTP_UNAVAILABLE` until delivery is integrated. The local browser rejected a wrong code and signed in with the displayed code. No persistent attempt limit or one-time token consumption exists in this development-only flow.
 
+### Manager workflow and role card update
+
+The manager sidebar has Overview, Officers, Challans, Appeals, Area reports, and Activity. Officers combines officer assignment and the assigned-officer roster. **Assign** and **Create** open separate modals; the Assign dropdown lists only officers without a current area assignment. Each roster row groups Edit officer, the available account action, and Remove assignment on the right. Edit opens a prefilled name/mobile/start-date modal. Deactivation and removal require confirmation modals; activating an inactive officer is immediate. Removal keeps the account and historical challans but takes the officer out of the roster. The modal remains open on API failure, and actions show busy and success feedback.
+
+The Assign and Create dialogs require an assignment start date, defaulted to the local current date. Each assigned-officer row shows its start date. A future start date prevents officer sign-in and officer-scoped API access until it arrives. The manager's current area is derived through their assignment, so no officer area ID is submitted. An earlier local browser review changed an officer's date to a future date, observed Scheduled, then restored the original date and observed Active.
+
+The officer roster now shows one status: Scheduled before the assignment start date, then Active or Inactive according to the officer account flag. Scheduled officers are enabled automatically when a future assignment is saved; backend migration 017 aligns older scheduled assignments. The account toggle appears only after the start date. One **Edit officer** button opens a modal containing name, mobile, and assignment start date; saving submits them together. Appeals without uploaded evidence show no evidence block. The Activity page heading says **Recent activity** without a count. On 2 December 2026, the manager browser review confirmed the single badges, combined modal, count-free Activity heading, and a successful combined save of unchanged demo officer values. The development account used for that review had no appeals, so the empty-evidence display was checked from the component condition rather than a populated appeal card.
+
+The Appeals view lists persisted appeal evidence for the manager's area. Selecting a file opens a protected preview dialog using the scoped manager evidence endpoint; supported images, PDFs, and videos render in the dialog, with a download action. Loading, failed preview, and no-evidence states are shown. The demo appeal `APL-DEMO-STAGE-001` has a small PNG evidence item from optional seed 006, and its image was verified in the local browser. Evidence is fetched with the signed-in session; the file URL is revoked when the dialog closes.
+
+The officer Overview, Vehicle lookup, Issue challan, and Issued challans sections each have a heading and description using the admin and manager page-title pattern. All four headings were checked in the browser; the officer layout stayed within a 390px viewport without horizontal overflow.
+
+The Area reports view shows live metrics, violations by type, payment status, and challans by officer for the manager's one assigned area. Its redundant separate **Jurisdiction challans** panel was removed. Status labels are explicitly written in display case rather than transformed from raw API strings.
+
+Manager, officer, and owner metric cards use `MetricCard` with one white-to-blue gradient, based on the admin card treatment. Other content cards use light blue gradients. No pink or amber metric-card variants remain. The role workspaces were reviewed at laptop widths, including 1024px, and the manager roster and dialogs at mobile width; the action group wraps to the right when the row is narrow. The admin manager cards remain readable at 1024px and 1366px.
+
+`db/seeds/005_manager_scenarios.sql` is an optional development seed described in the backend handover. It supplies active, scheduled, and unassigned manager cases plus officer and challan/appeal examples; it is separate from the fresh-database setup script. The local browser used these demo records to inspect the manager report and officer flows. Do not assume the demo rows are present in another database.
+
 ## Validation performed
 
-### Recent frontend validation
+### Earlier frontend validation
 
 ```text
 cd tars-frontend && npm run typecheck
@@ -97,12 +116,18 @@ cd tars-frontend && npx prettier --check src/features/admin/admin-console.tsx sr
 
 Result: typecheck, production build, and Prettier check passed for the recent workspace changes. The manager overview and owner My Vehicles, Dashboard, and My Appeals pages were inspected in the browser. The manager title, bottom account/logout stack, absence or presence of the vehicle selector, and centered appeal status badge were observed. There is no frontend component test framework configured. Do not run `npm run build` against the same `.next` directory while `next dev` is running: this disrupted the local development page during verification. The dev server was restarted and the page loaded again.
 
+### Latest manager and card validation
+
+On 1 December 2026, `npm run typecheck`, Prettier, and `git diff --check` passed after the blue-only card update. A local browser review opened the manager's Assign, Create, Edit details, Deactivate, and Remove assignment dialogs without submitting account changes. It confirmed the unassigned-only choices and the scoped report figures. The manager roster was inspected at 1024px and 375px; the officer and owner dashboards were inspected with the shared gradient card, including the final blue-only variant. The backend's existing suite passed 34 tests with one optional test skipped after the officer account and report changes. No new test code was added. A production build was not rerun during this latest work because the development server was active.
+
+On 2 December 2026, `npm run typecheck`, `npm run build`, Prettier, and `git diff --check` passed after the assignment-date, evidence preview, and officer-heading changes. The production build ran after stopping the development server. The local browser verified the manager Assign/Create/Edit assignment dialogs, future Scheduled and restored Active states, the demo appeal image preview, all four officer page headings, and no horizontal overflow at 390px. The backend's existing suite passed 34 tests with one optional integration test skipped. No new test code was added.
+
 ## Unfinished work and cautions
 
 1. No browser-level suite is present. Add end-to-end coverage for login, owner OTP, manager appeal decisions, and fixed sidebar behavior when test code is authorized.
 
 2. Owner OTP delivery remains simulated. Coordinate with the backend before production use.
 
-3. On 1 December 2026, the staff mobile and OTP flow completed in the local browser, opened the administrator workspace, and displayed the manager list with mobile numbers. The edit-area dialog displayed only unassigned areas and Remove assignment. The production build and typecheck passed before this browser review.
+3. On 1 December 2026, the staff mobile and OTP flow completed in the local browser, opened the administrator workspace, and displayed the manager list with mobile numbers. The edit-area dialog now includes the selected manager's current area alongside unassigned areas and offers Remove assignment. The production build and typecheck passed before the earlier browser review.
 
 4. Preserve user changes. Do not use destructive Git commands without explicit approval.

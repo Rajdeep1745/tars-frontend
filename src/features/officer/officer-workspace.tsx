@@ -55,6 +55,12 @@ const sections: Section[] = [
   "Issue challan",
   "Issued challans",
 ];
+const sectionDescriptions: Record<Section, string> = {
+  Overview: "Your area, recent enforcement records, and field actions.",
+  "Vehicle lookup": "Find a vehicle and review its documents and history.",
+  "Issue challan": "Record a violation and issue an e-challan.",
+  "Issued challans": "Review your issued challans and payment status.",
+};
 const outcomes = ["verified", "issue_found", "not_available"] as const;
 const statusLabels: Record<string, string> = {
   available: "Available",
@@ -663,9 +669,6 @@ export function OfficerWorkspace() {
       )}
       {section === "Issued challans" && (
         <Panel title="Issued challans">
-          <p className="mb-5 text-[15px] text-[var(--color-muted)]">
-            Review challans you have issued and their latest payment status.
-          </p>
           {issued.length ? (
             <ChallanTable records={issued} />
           ) : (
@@ -729,7 +732,18 @@ export function OfficerWorkspace() {
         </button>
       </aside>
       <main className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]">
-        <section className="mt-7">{content}</section>
+        <header className="mb-7">
+          <p className="text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-rose-700)]">
+            Field operations
+          </p>
+          <h1 className="mt-2 font-serif text-[34px] font-semibold tracking-tight text-[var(--color-wine-950)] sm:text-[38px]">
+            {section}
+          </h1>
+          <p className="mt-1 text-[16px] text-[var(--color-muted)]">
+            {sectionDescriptions[section]}
+          </p>
+        </header>
+        <section>{content}</section>
       </main>
     </div>
   );
