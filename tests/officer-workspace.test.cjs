@@ -31,6 +31,7 @@ function workspace(historyResponse = []) {
     [],
     "",
     undefined,
+    undefined,
     "",
     "",
     [],
@@ -94,6 +95,8 @@ function workspace(historyResponse = []) {
             };
           },
         };
+      if (name === "./officer-document-preview")
+        return { OfficerDocumentPreview: "div" };
       if (name.startsWith("@/") || name === "next/link")
         return { default: "a", MetricCard: "div" };
       return require(name);
@@ -153,7 +156,7 @@ test("violation search filters by code and preserves selected violations", () =>
 test("evidence filename opens preview without submitting the challan", () => {
   const app = workspace();
   const file = { name: "photo.png", type: "image/png", data: "AA==" };
-  app.states[11] = [file];
+  app.states[12] = [file];
   const preview = app
     .render()
     .find((n) => n.props?.["aria-label"] === "Preview photo.png");

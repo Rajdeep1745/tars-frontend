@@ -5,7 +5,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
-import { MetricCard } from "@/components/metric-card";
 import { OwnerDocuments } from "./owner-documents";
 import { OwnerAddVehicle } from "./owner-add-vehicle";
 
@@ -30,11 +29,8 @@ type Payment = {
   id: string;
   challanId: string;
   challanNumber: string;
-  reference: string;
   amount: string;
-  status: string;
-  createdAt: string;
-  paidAt: string | null;
+  paidAt: string;
 };
 type Appeal = {
   id: string;
@@ -61,7 +57,6 @@ type Notification = {
   target: string;
   read: boolean;
   createdAt: string;
-  deliveryStatus: string;
 };
 type Dashboard = {
   vehicles: Vehicle[];
@@ -107,11 +102,15 @@ function date(value: string) {
   }).format(new Date(value));
 }
 function tone(status: string) {
-  return ["paid", "successful", "active", "sent"].includes(status)
+  return ["paid", "active", "approved", "resolved"].includes(status)
     ? "bg-emerald-50 text-emerald-800 ring-emerald-700/20"
-    : ["unpaid", "failed"].includes(status)
+    : ["unpaid", "failed", "rejected"].includes(status)
       ? "bg-red-50 text-red-800 ring-red-700/20"
-      : "bg-amber-50 text-amber-900 ring-amber-700/20";
+      : ["under_review", "pending"].includes(status)
+        ? "bg-sky-50 text-sky-900 ring-sky-700/25"
+        : ["withdrawn", "inactive"].includes(status)
+          ? "bg-slate-100 text-slate-700 ring-slate-500/25"
+          : "bg-amber-50 text-amber-900 ring-amber-700/20";
 }
 function Badge({ status }: { status: string }) {
   return (
@@ -363,6 +362,13 @@ export function OwnerWorkspace({
           .includes(query))
     );
   });
+  const unpaidChallans = challans.filter(
+    (item) => item.paymentStatus !== "paid",
+  );
+  const outstandingTotal = unpaidChallans.reduce(
+    (sum, item) => sum + Number(item.total),
+    0,
+  );
   return (
     <div className="min-h-dvh bg-[var(--color-cream-50)] lg:flex">
       <a
@@ -473,25 +479,181 @@ export function OwnerWorkspace({
           </div>
         ) : (
           <section className="mt-8">
-            {view === "dashboard" && (
-              <>
-                <p className="max-w-2xl leading-7 text-[var(--color-muted)]">
-                  Review your linked vehicle records, unpaid challans and
-                  account activity.
-                </p>
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  {dashboard?.metrics.map((metric) => (
-                    <MetricCard key={metric.label} {...metric} />
-                  ))}
+            {view === "dashboard" &&
+              (dashboard ? (
+                <div className="grid gap-6">
+                  <section
+                    className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]"
+                    aria-label="Account summary"
+                  >
+                    <div className="rounded-2xl bg-[var(--color-wine-900)] p-6 text-white shadow-[0_18px_32px_#0b2d3f24] sm:p-8">
+                      <p className="text-[15px] font-semibold uppercase tracking-[0.12em] text-teal-100">
+                        Needs your attention
+                      </p>
+                      <p className="mt-3 text-[32px] font-bold leading-tight sm:text-[40px]">
+                        {money(String(outstandingTotal))}
+                      </p>
+                      <p className="mt-2 text-[16px] text-teal-50">
+                        {unpaidChallans.length} unpaid{" "}
+                        {unpaidChallans.length === 1 ? "challan" : "challans"}{" "}
+                        across your vehicles
+                      </p>
+                      <Link
+                        href="/owner/challans"
+                        className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-[15px] font-bold text-[var(--color-wine-900)] transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        Review challans
+                      </Link>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                      <Link
+                        href="/owner/vehicles"
+                        className="flex min-h-28 items-center justify-between rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-[0_12px_24px_#0b2d3f0d] transition hover:border-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                      >
+                        <span>
+                          <span className="block text-[15px] text-[var(--color-muted)]">
+                            My vehicles
+                          </span>
+                          <strong className="mt-1 block text-[28px] text-[var(--color-wine-900)]">
+                            {dashboard.vehicles.length}
+                          </strong>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-2xl text-teal-800"
+                        >
+                          →
+                        </span>
+                      </Link>
+                      <Link
+                        href="/owner/notifications"
+                        className="flex min-h-28 items-center justify-between rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-[0_12px_24px_#0b2d3f0d] transition hover:border-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                      >
+                        <span>
+                          <span className="block text-[15px] text-[var(--color-muted)]">
+                            Unread notifications
+                          </span>
+                          <strong className="mt-1 block text-[28px] text-[var(--color-wine-900)]">
+                            {dashboard.metrics.find(
+                              (metric) =>
+                                metric.label === "Unread notifications",
+                            )?.value ?? "0"}
+                          </strong>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-2xl text-teal-800"
+                        >
+                          →
+                        </span>
+                      </Link>
+                    </div>
+                  </section>
+                  <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)]">
+                    <section
+                      aria-labelledby="recent-challans-title"
+                      className="rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-[0_12px_24px_#0b2d3f0d] sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2
+                          id="recent-challans-title"
+                          className="text-xl font-bold text-[var(--color-wine-900)]"
+                        >
+                          Recent challans
+                        </h2>
+                        <Link
+                          href="/owner/challans"
+                          className="min-h-11 content-center text-[15px] font-bold text-teal-800 hover:underline"
+                        >
+                          View all challans
+                        </Link>
+                      </div>
+                      {dashboard.recentChallans.length ? (
+                        <ul className="mt-3 divide-y divide-[var(--color-border)]">
+                          {dashboard.recentChallans.map((item) => (
+                            <li
+                              key={item.id}
+                              className="flex flex-wrap items-center justify-between gap-3 py-4"
+                            >
+                              <div className="min-w-0">
+                                <p className="break-words font-bold text-[var(--color-wine-900)]">
+                                  {item.number}
+                                </p>
+                                <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                                  {dashboard.vehicles.find(
+                                    (vehicle) => vehicle.id === item.vehicleId,
+                                  )?.registration ?? "Vehicle"}{" "}
+                                  · {date(item.issuedAt)}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="font-bold tabular-nums">
+                                  {money(item.total)}
+                                </span>
+                                <Badge status={item.paymentStatus} />
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-5 text-[15px] text-[var(--color-muted)]">
+                          No challans have been issued for your vehicles.
+                        </p>
+                      )}
+                    </section>
+                    <section
+                      aria-labelledby="dashboard-vehicles-title"
+                      className="rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-[0_12px_24px_#0b2d3f0d] sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2
+                          id="dashboard-vehicles-title"
+                          className="text-xl font-bold text-[var(--color-wine-900)]"
+                        >
+                          Your vehicles
+                        </h2>
+                        <Link
+                          href="/owner/vehicles"
+                          className="min-h-11 content-center text-[15px] font-bold text-teal-800 hover:underline"
+                        >
+                          Manage vehicles
+                        </Link>
+                      </div>
+                      {dashboard.vehicles.length ? (
+                        <ul className="mt-3 divide-y divide-[var(--color-border)]">
+                          {dashboard.vehicles.slice(0, 4).map((vehicle) => (
+                            <li
+                              key={vehicle.id}
+                              className="flex flex-wrap items-center justify-between gap-3 py-4"
+                            >
+                              <div>
+                                <p className="font-bold text-[var(--color-wine-900)]">
+                                  {vehicle.registration}
+                                </p>
+                                <p className="text-[15px] text-[var(--color-muted)]">
+                                  {vehicle.make} · {vehicle.type}
+                                </p>
+                              </div>
+                              <Link
+                                href={`/owner/vehicles/${vehicle.id}/documents`}
+                                className="inline-flex min-h-11 items-center rounded-lg border border-teal-700 px-3 text-[15px] font-bold text-teal-900 hover:bg-teal-50"
+                              >
+                                Documents
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-5 text-[15px] text-[var(--color-muted)]">
+                          Add a vehicle to see its documents and challans here.
+                        </p>
+                      )}
+                    </section>
+                  </div>
                 </div>
-                <Records
-                  records={dashboard?.recentChallans ?? []}
-                  vehicles={dashboard?.vehicles ?? []}
-                  onPay={pay}
-                  payingId={payingId}
-                />
-              </>
-            )}
+              ) : (
+                <Empty text="Dashboard data is unavailable. Please try again." />
+              ))}
             {view === "vehicles" && (
               <div className="grid max-w-[1500px] gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 {!dashboard?.vehicles.length && (
@@ -524,7 +686,7 @@ export function OwnerWorkspace({
                         href={`/owner/vehicles/${vehicle.id}/documents`}
                         className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-wine-900)] px-4 text-[15px] font-bold text-white transition hover:bg-[var(--color-wine-950)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                       >
-                        Upload documents
+                        View documents
                       </Link>
                     </div>
                   </article>
@@ -604,11 +766,7 @@ export function OwnerWorkspace({
                         <h2 className="min-w-0 break-words text-lg font-bold text-[var(--color-wine-900)]">
                           {item.challanNumber}
                         </h2>
-                        <Badge
-                          status={
-                            item.status === "successful" ? "paid" : item.status
-                          }
-                        />
+                        <Badge status="paid" />
                       </div>
                       <dl className="mt-5 grid gap-3 text-[15px]">
                         <div>
@@ -633,7 +791,7 @@ export function OwnerWorkspace({
                 <Empty text="No payments have been recorded." />
               ))}
             {view === "appeals" && (
-              <div className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
+              <div className="grid gap-6">
                 <form
                   onSubmit={submitAppeal}
                   className="rounded-xl border border-[var(--color-border)] bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)] p-5 shadow-[0_12px_24px_#0b2d3f0d]"
@@ -739,52 +897,62 @@ export function OwnerWorkspace({
                     </div>
                   </div>
                 </form>
-                <SimpleList
-                  items={appeals}
-                  empty="No appeals have been submitted."
-                  render={(item) => (
-                    <div className="w-full">
-                      <div className="flex justify-between gap-3">
-                        <div className="min-w-0">
-                          <strong className="block break-words text-[var(--color-wine-900)]">
-                            Challan {item.challanNumber}
-                          </strong>
-                          <span className="mt-1 block text-[15px] text-[var(--color-muted)]">
-                            Appeal {item.reference}
-                          </span>
+                <section aria-labelledby="appeals-list-title">
+                  <h2
+                    id="appeals-list-title"
+                    className="mb-4 text-xl font-bold text-[var(--color-wine-900)]"
+                  >
+                    Submitted appeals
+                  </h2>
+                  <SimpleList
+                    items={appeals}
+                    empty="No appeals have been submitted."
+                    render={(item) => (
+                      <div className="w-full">
+                        <div className="flex justify-between gap-3">
+                          <div className="min-w-0">
+                            <strong className="block break-words text-[var(--color-wine-900)]">
+                              Challan {item.challanNumber}
+                            </strong>
+                            <span className="mt-1 block text-[15px] text-[var(--color-muted)]">
+                              Appeal {item.reference}
+                            </span>
+                          </div>
+                          <Badge status={item.status} />
                         </div>
-                        <Badge status={item.status} />
+                        <p className="mt-2 text-[var(--color-muted)]">
+                          {item.reason}
+                        </p>
+                        <p className="mt-2 text-[15px] text-[var(--color-muted)]">
+                          Submitted {date(item.submittedAt)}
+                        </p>
+                        {item.history.length > 0 && (
+                          <div className="mt-4 border-l-2 border-[var(--color-blush-300)] pl-3">
+                            <p className="text-[15px] font-bold text-[var(--color-ink)]">
+                              Appeal updates
+                            </p>
+                            <ol className="mt-2 grid gap-2">
+                              {item.history.map((entry) => (
+                                <li
+                                  key={`${entry.status}-${entry.at}`}
+                                  className="text-[15px] text-[var(--color-muted)]"
+                                >
+                                  <strong className="font-semibold text-[var(--color-ink)]">
+                                    {label[entry.status] ?? entry.status}
+                                  </strong>
+                                  {entry.note ? ` — ${entry.note}` : ""}
+                                  <span className="block">
+                                    {date(entry.at)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        )}
                       </div>
-                      <p className="mt-2 text-[var(--color-muted)]">
-                        {item.reason}
-                      </p>
-                      <p className="mt-2 text-[15px] text-[var(--color-muted)]">
-                        Submitted {date(item.submittedAt)}
-                      </p>
-                      {item.history.length > 0 && (
-                        <div className="mt-4 border-l-2 border-[var(--color-blush-300)] pl-3">
-                          <p className="text-[15px] font-bold text-[var(--color-ink)]">
-                            Appeal updates
-                          </p>
-                          <ol className="mt-2 grid gap-2">
-                            {item.history.map((entry) => (
-                              <li
-                                key={`${entry.status}-${entry.at}`}
-                                className="text-[15px] text-[var(--color-muted)]"
-                              >
-                                <strong className="font-semibold text-[var(--color-ink)]">
-                                  {label[entry.status] ?? entry.status}
-                                </strong>
-                                {entry.note ? ` — ${entry.note}` : ""}
-                                <span className="block">{date(entry.at)}</span>
-                              </li>
-                            ))}
-                          </ol>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                />
+                    )}
+                  />
+                </section>
               </div>
             )}
             {view === "notifications" && (

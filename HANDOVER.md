@@ -1,6 +1,8 @@
 # TARS Frontend Handover
 
-Updated on 2 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Both repository working trees were clean before this handover edit; preserve any later user changes.
+Updated on 3 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve user changes in both working trees.
+
+This handover includes chronological history. The 3 December section describes the current owner screens where earlier sections differ.
 
 ## Runtime
 
@@ -17,16 +19,18 @@ npm run typecheck
 
 ### Routes
 
-| Route                                                                        | Page                             |
-| ---------------------------------------------------------------------------- | -------------------------------- |
-| `/`                                                                          | `src/app/page.tsx`               |
-| `/staff/sign-in`                                                             | `src/app/staff/sign-in/page.tsx` |
-| `/admin`                                                                     | `src/app/admin/page.tsx`         |
-| `/manager`                                                                   | `src/app/manager/page.tsx`       |
-| `/officer`                                                                   | `src/app/officer/page.tsx`       |
-| `/owner/sign-in`                                                             | `src/app/owner/sign-in/page.tsx` |
-| `/owner`, `/owner/vehicles`, `/owner/challans`, `/owner/payments`            | Owner workspace pages            |
-| `/owner/history`, `/owner/appeals`, `/owner/notifications`, `/owner/profile` | Owner workspace pages            |
+| Route                                                             | Page                              |
+| ----------------------------------------------------------------- | --------------------------------- |
+| `/`                                                               | `src/app/page.tsx`                |
+| `/staff/sign-in`                                                  | `src/app/staff/sign-in/page.tsx`  |
+| `/admin`                                                          | `src/app/admin/page.tsx`          |
+| `/manager`                                                        | `src/app/manager/page.tsx`        |
+| `/officer`                                                        | `src/app/officer/page.tsx`        |
+| `/owner/sign-in`                                                  | `src/app/owner/sign-in/page.tsx`  |
+| `/owner`, `/owner/vehicles`, `/owner/challans`, `/owner/payments` | Owner workspace pages             |
+| `/owner/appeals`, `/owner/notifications`                          | Owner workspace pages             |
+| `/owner/vehicles/[id]/documents`                                  | Owner document list and upload    |
+| `/owner/history`                                                  | Legacy route, absent from sidebar |
 
 ### Feature components
 
@@ -34,9 +38,12 @@ npm run typecheck
 - `src/features/auth/owner-access.tsx` — mobile/licence then OTP flow.
 - `src/features/admin/admin-console.tsx` — violation, fine, manager, area, and audit UI.
 - `src/features/manager/manager-workspace.tsx` — manager overview, officer assignment and account controls, scoped appeals/evidence links, and reports.
-- `src/components/metric-card.tsx` — shared white-to-blue metric card for manager, officer, and owner dashboards.
+- `src/components/metric-card.tsx` — shared white-to-blue metric card still used by the manager and officer dashboards; the owner dashboard has its own summary and compact lists.
 - `src/features/officer/officer-workspace.tsx` — officer field dashboard, vehicle/document lookup, document verification, e-challan issuance/evidence, and issued-challan payment-status table.
-- `src/features/owner/owner-workspace.tsx` — owner dashboard, vehicles, status-separated challans/history, payments, evidence-backed appeals, notifications, profile.
+- `src/features/officer/officer-document-preview.tsx` — scoped image/PDF preview and download for officer document review.
+- `src/features/owner/owner-workspace.tsx` — owner dashboard, vehicles, challans, payments, evidence-backed appeals, and notifications.
+- `src/features/owner/owner-documents.tsx` — document list, upload/update modal, current status, and preview.
+- `src/features/owner/owner-add-vehicle.tsx` — vehicle creation dialog with optional documents.
 
 The owner sign-in page intentionally uses the staff sign-in’s two-panel structure with owner-specific right-hand content. Do not restore the old standalone modal/card sign-in without a product decision.
 
@@ -44,9 +51,9 @@ The owner sign-in page intentionally uses the staff sign-in’s two-panel struct
 
 All four role workspaces place the account section at the bottom of the sidebar and a red, full-width logout button beneath it. Admin, owner, manager, and officer desktop sidebars are fixed to the viewport in their workspace components, with hidden sidebar vertical overflow. Main content is offset by `260px` for admin, `lg:ml-[245px]` for manager/officer, and `lg:ml-64` for owner. The decorative **Secure session** pill has been removed from the workspaces. Admin and manager overview screens each have a visible **Overview** page title.
 
-The owner **Selected vehicle** control appears only on My Challans, Violation History, and My Appeals. The choice filters the challan lists and the eligible challan choices in the appeal form; existing appeal history remains visible for all linked vehicles. Dashboard, My Vehicles, Payment History, Notifications, and My Profile have no selector. The sidebar owner name comes from `GET /auth/session`; the full `GET /profile` data is fetched only on My Profile. Appeal status badges center their text and do not stretch to the height of the appeal card heading.
+The owner **Selected vehicle** control appears on My Challans and My Appeals. It filters challans and eligible appeal choices; existing appeal history remains visible for all linked vehicles. Dashboard, My Vehicles, Payment History, and Notifications have no selector. Violation History and My Profile were removed from owner navigation. The sidebar owner name comes from `GET /auth/session`. Appeal status badges center their text and do not stretch to the height of the appeal card heading.
 
-`owner-workspace.tsx#Records` renders responsive challan cards with challan number, vehicle, date/time, venue, violation details, amount, status, and payment button. Cards use a two-column grid from the `md` breakpoint. My Challans requests `paymentStatus=pending`, while Violation History requests `paymentStatus=paid`; approved-appeal challans are excluded by the repository from both.
+`owner-workspace.tsx#Records` renders responsive challan cards with challan number, vehicle, date/time, venue, violation details, amount, status, and payment button. Cards use a two-column grid from the `md` breakpoint. My Challans has vehicle, search, and Paid/Unpaid filters; approved-appeal challans are excluded by the repository. The old `/owner/history` route remains in the project as a legacy route, but it is no longer linked from owner navigation.
 
 The My Appeals form includes an accessible Upload evidence control. It accepts up to five PDF, PNG, or video files (15 MB each), lists selected files with removal controls, and exposes a submit loading state. Appeal cards render the challan number in bold, then the appeal reference and complete persisted status/note history. Managers see jurisdiction-scoped evidence links next to the owner's appeal reason.
 
@@ -58,7 +65,7 @@ The My Appeals form includes an accessible Upload evidence control. It accepts u
 
 The admin overview groups active, scheduled, and deactivated violation counts in one catalogue panel, shows managers with area assignments separately, and keeps recent audit activity below. It uses `/admin/overview`.
 
-Removing a manager through the admin UI permanently deletes the user and their area and officer assignment rows. Audit events remain. Editing a manager's area offers **Remove assignment**, which deletes assignment rows but keeps the account; the manager cannot sign in until reassigned. Failed manager creation or assignment requests keep the modal open.
+Removing a manager through the admin UI permanently deletes the manager user and their area manager assignment. Officers retain their area assignments. Audit events remain. Editing a manager's area offers **Remove assignment**, which deletes the manager assignment but keeps the account; the manager cannot sign in until reassigned. Failed manager creation or assignment requests keep the modal open.
 
 ### Latest administration follow-up
 
@@ -78,7 +85,7 @@ The administrator sidebar has an **Areas** tab. It lists area name, active/inact
 
 The **Assign area** modal contains only the manager, available area, and `active_from` date fields; its previous current-assignment list was removed. Manager cards and the Areas tab derive assignment status from the date: future is Scheduled, today or earlier is Active. The overview shows the total assigned managers and how many are scheduled. The latest local browser view showed two assigned managers, one scheduled. Scheduled managers cannot sign in or access manager-scoped records until the date arrives.
 
-Migration 013 removes `area_manager_assignments.active_to`; migration 016 removes `officer_area_assignments.area_id` and `active_to`. A local browser review on 1 December 2026 confirmed the Areas tab, Add area form, and simplified Assign area modal. `npm run typecheck` and Prettier passed for that update. The backend standard suite passed 34 tests with one optional integration test skipped; the optional setup integration was run separately against a disposable PostgreSQL database and passed both tests.
+Migration 013 removed `area_manager_assignments.active_to`. Migration 016 temporarily replaced `officer_area_assignments.area_id` with `manager_id`; migration 020 restored direct `area_id` ownership. A local browser review on 1 December 2026 confirmed the Areas tab, Add area form, and simplified Assign area modal. `npm run typecheck` and Prettier passed for that earlier update.
 
 ### Card and development sign-in update
 
@@ -100,7 +107,7 @@ The officer Overview, Vehicle lookup, Issue challan, and Issued challans section
 
 The Area reports view shows live metrics, violations by type, payment status, and challans by officer for the manager's one assigned area. Its redundant separate **Jurisdiction challans** panel was removed. Status labels are explicitly written in display case rather than transformed from raw API strings.
 
-Manager, officer, and owner metric cards use `MetricCard` with one white-to-blue gradient, based on the admin card treatment. Other content cards use light blue gradients. No pink or amber metric-card variants remain. The role workspaces were reviewed at laptop widths, including 1024px, and the manager roster and dialogs at mobile width; the action group wraps to the right when the row is narrow. The admin manager cards remain readable at 1024px and 1366px.
+Manager and officer metric cards use `MetricCard` with one white-to-blue gradient, based on the admin card treatment. The owner dashboard now uses a prominent outstanding-fines panel and compact action lists. Other content cards use light blue gradients. The role workspaces were reviewed at laptop widths, including 1024px, and the manager roster and dialogs at mobile width; the action group wraps to the right when the row is narrow. The admin manager cards remain readable at 1024px and 1366px.
 
 `db/seeds/005_manager_scenarios.sql` is an optional development seed described in the backend handover. It supplies active, scheduled, and unassigned manager cases plus officer and challan/appeal examples; it is separate from the fresh-database setup script. The local browser used these demo records to inspect the manager report and officer flows. Do not assume the demo rows are present in another database.
 
@@ -164,3 +171,11 @@ Owner signup at `/owner/sign-in` now asks for vehicle owner name, mobile number,
 On the officer **Vehicle details** page, **See unpaid challans** appears beside **See violation history** in the vehicle record rather than in the search bar. The unpaid list expands below the record actions. Each uploaded document's verification control uses its uploaded document ID. An existing **Not Available** status now selects **Not Available** in the outcome control, and an existing officer note is prefilled. Saving reloads the vehicle record so the current status appears. The backend keeps one current verification per uploaded document; see the backend handover for migration 019 and archival of old rows.
 
 For this change, `npm run typecheck` and the final `npm run build` passed. The six existing officer component tests passed after updating their expectations for the Vehicle details label and the compact issue section; the user explicitly approved test changes. An authenticated local browser session on isolated ports 3002/4001 displayed the vehicle and its uploaded documents. At the default 780px viewport, the unpaid and history buttons initially split across rows; grouping them kept them side by side on a shared row. The same two buttons also stayed side by side at 390px. The browser session did not submit a verification, so the saved Not Available state was checked from the component and repository logic rather than by changing the demo record.
+
+### Direct ownership and owner UI — 3 December 2026
+
+The owner dashboard now leads with total outstanding fines and a **Review challans** action, with linked vehicle and unread notification shortcuts beside it. Recent challans and vehicle document shortcuts are compact lists below. My Appeals now places the full-width form above a full-width **Submitted appeals** list. Owner status pills use green for paid/approved/active, red for unpaid/rejected, blue for under review, amber for submitted, and gray for inactive/withdrawn. Payment history reads the simplified payment record and shows challan number, payment date, amount, and Paid. The owner sign-in form starts with empty mobile and driving licence fields. The preexisting user edit that labeled the vehicle link **View documents** was preserved.
+
+Officers open an uploaded document in `src/features/officer/officer-document-preview.tsx`; the modal fetches the scoped file, shows an image or PDF, and offers Download inside the preview. It includes loading/error states, an accessible title, and object URL cleanup. The officer vehicle page uses this preview button.
+
+The frontend build and TypeScript check passed. All six `tests/officer-workspace.test.cjs` tests passed; the user explicitly authorized updating tests. Modified files passed Prettier, and `git diff --check` passed. A browser review against an isolated production build and API displayed empty owner sign-in fields, the new dashboard, stacked full-width appeals, correctly colored pills, the payment history, and the officer document modal with Preview then Download. At 390px, the dashboard and appeals layout stayed within the viewport without horizontal page overflow. The existing development server at port 3000 had a stale Next.js module overlay; isolated review caches were removed after review. Do not build into `.next` while `next dev` is running.

@@ -10,10 +10,11 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError, API_URL } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAlert } from "@/components/alert-provider";
 import { MetricCard } from "@/components/metric-card";
 import { openDatePickerOnClick } from "@/lib/date-picker";
+import { OfficerDocumentPreview } from "./officer-document-preview";
 
 type Section =
   "Overview" | "Vehicle details" | "Issue challan" | "Issued challans";
@@ -150,6 +151,11 @@ export function OfficerWorkspace() {
   );
   const [violationQuery, setViolationQuery] = useState("");
   const [preview, setPreview] = useState<FileData>();
+  const [documentPreview, setDocumentPreview] = useState<{
+    vehicleId: string;
+    documentId: string;
+    fileName: string;
+  }>();
   const [location, setLocation] = useState("");
   const [observations, setObservations] = useState("");
   const [evidence, setEvidence] = useState<FileData[]>([]);
@@ -449,12 +455,20 @@ export function OfficerWorkspace() {
                         <div className="mt-2">
                           <Status value={document.status} />
                         </div>
-                        <a
-                          href={`${API_URL}/officer/vehicles/${vehicle.id}/documents/${document.id}/file`}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDocumentPreview({
+                              vehicleId: vehicle.id,
+                              documentId: document.id,
+                              fileName:
+                                document.fileName ?? "Uploaded document",
+                            })
+                          }
                           className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-teal-700 px-4 text-[15px] font-bold text-teal-900 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                         >
-                          Download {document.fileName ?? "uploaded document"}
-                        </a>
+                          Preview {document.fileName ?? "uploaded document"}
+                        </button>
                         {document.verificationNote && (
                           <p className="mt-2 text-[15px] text-[var(--color-muted)]">
                             Officer note: {document.verificationNote}
@@ -914,6 +928,12 @@ export function OfficerWorkspace() {
           <EvidencePreview
             file={preview}
             onClose={() => setPreview(undefined)}
+          />
+        )}
+        {documentPreview && (
+          <OfficerDocumentPreview
+            {...documentPreview}
+            onClose={() => setDocumentPreview(undefined)}
           />
         )}
       </main>

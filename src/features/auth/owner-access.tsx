@@ -12,8 +12,8 @@ export function OwnerAccess() {
   const [stage, setStage] = useState<Stage>("identity");
   const [mode, setMode] = useState<Mode>("sign_in");
   const [name, setName] = useState("");
-  const [mobile, setMobile] = useState("9876543210");
-  const [licenceNumber, setLicence] = useState("KA01 20210001234");
+  const [mobile, setMobile] = useState("");
+  const [licenceNumber, setLicence] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [otp, setOtp] = useState("");
   const [demoCode, setDemoCode] = useState("");
