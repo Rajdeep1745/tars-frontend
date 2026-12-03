@@ -13,7 +13,7 @@ git clone https://github.com/Rajdeep1745/tars-backend.git
 git clone https://github.com/Rajdeep1745/tars-frontend.git
 ```
 
-1. Create a PostgreSQL database named `tars`. Connect pgAdmin Query Tool to that database and run `tars-backend/db/pgadmin-setup.sql`. It creates the current schema and all development demo data, including the default officer's area assignment and the owner account. No migrations or separate seeds are needed for a fresh database. You can also use `createdb` and `psql` as shown in the [backend README](https://github.com/Rajdeep1745/tars-backend#database-setup).
+1. Create a PostgreSQL database named `tars`. Connect pgAdmin Query Tool to it and run `tars-backend/db/pgadmin-setup.sql` for the current schema and administrator account. Run `tars-backend/db/master-seed.sql` separately when you want sample records. You can also use `createdb` and `psql` as shown in the [backend README](https://github.com/Rajdeep1745/tars-backend#database-setup).
 2. In `tars-backend`, copy `.env.example` to `.env` (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash). Set `DATABASE_URL` to your local PostgreSQL connection string and replace the development `SESSION_SECRET` and `PAYMENT_SIMULATOR_SECRET` placeholders. Keep `WEB_ORIGIN=http://localhost:3000` if using the default frontend port. Install dependencies:
 
    ```bash

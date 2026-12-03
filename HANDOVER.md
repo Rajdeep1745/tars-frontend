@@ -109,7 +109,7 @@ The Area reports view shows live metrics, violations by type, payment status, an
 
 Manager and officer metric cards use `MetricCard` with one white-to-blue gradient, based on the admin card treatment. The owner dashboard now uses a prominent outstanding-fines panel and compact action lists. Other content cards use light blue gradients. The role workspaces were reviewed at laptop widths, including 1024px, and the manager roster and dialogs at mobile width; the action group wraps to the right when the row is narrow. The admin manager cards remain readable at 1024px and 1366px.
 
-`db/seeds/005_manager_scenarios.sql` is an optional development seed described in the backend handover. It supplies active, scheduled, and unassigned manager cases plus officer and challan/appeal examples; it is separate from the fresh-database setup script. The local browser used these demo records to inspect the manager report and officer flows. Do not assume the demo rows are present in another database.
+Current fresh-database setup uses `tars-backend/db/pgadmin-setup.sql` for the schema and administrator only. Run `tars-backend/db/master-seed.sql` separately for repeatable development examples. The historical scenario seed files were removed; do not assume demo rows are present in another database.
 
 ### Officer workflow updates — 2 December 2026
 
