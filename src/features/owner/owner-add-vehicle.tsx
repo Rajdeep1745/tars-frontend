@@ -21,8 +21,6 @@ const documentLabels: Record<DocumentType, string> = {
   insurance: "Insurance",
   other: "Other",
 };
-const fieldClass =
-  "mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700";
 
 async function encodeFile(file: File) {
   const data = await new Promise<string>((resolve, reject) => {
@@ -163,7 +161,7 @@ export function OwnerAddVehicle({
               maxLength={20}
               value={registration}
               onChange={(event) => setRegistration(event.target.value)}
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             />
           </label>
           <label className="text-[15px] font-bold">
@@ -173,7 +171,7 @@ export function OwnerAddVehicle({
               maxLength={80}
               value={make}
               onChange={(event) => setMake(event.target.value)}
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             />
           </label>
           <label className="text-[15px] font-bold">
@@ -183,7 +181,7 @@ export function OwnerAddVehicle({
               maxLength={80}
               value={model}
               onChange={(event) => setModel(event.target.value)}
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             />
           </label>
           <div className="sm:col-span-2">
@@ -227,7 +225,7 @@ export function OwnerAddVehicle({
                         type: event.target.value as DocumentType,
                       })
                     }
-                    className={fieldClass}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                   >
                     {Object.entries(documentLabels).map(([value, name]) => (
                       <option value={value} key={value}>
@@ -248,7 +246,7 @@ export function OwnerAddVehicle({
                           customName: event.target.value,
                         })
                       }
-                      className={fieldClass}
+                      className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                     />
                   </label>
                 )}
@@ -261,7 +259,7 @@ export function OwnerAddVehicle({
                     onChange={(event) =>
                       updateDocument(item.key, { number: event.target.value })
                     }
-                    className={fieldClass}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                   />
                 </label>
                 <label className="text-[15px] font-bold">
@@ -276,7 +274,7 @@ export function OwnerAddVehicle({
                         validUntil: event.target.value,
                       })
                     }
-                    className={fieldClass}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                   />
                 </label>
                 <label className="text-[15px] font-bold sm:col-span-2">

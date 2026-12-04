@@ -59,10 +59,7 @@ export function StaffSignIn() {
       setLoading(false);
     }
   }
-  const inputClass =
-    "w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30";
-  const buttonClass =
-    "flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2";
+
   if (challengeId)
     return (
       <form onSubmit={verify} className="mt-[30px] space-y-[18px]">
@@ -77,7 +74,7 @@ export function StaffSignIn() {
         </label>
         <input
           id="staff-otp"
-          className={inputClass}
+          className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
           inputMode="numeric"
           pattern="[0-9]{6}"
           maxLength={6}
@@ -91,7 +88,10 @@ export function StaffSignIn() {
             Development code: <strong>{demoCode}</strong>
           </p>
         )}
-        <button className={buttonClass} disabled={loading}>
+        <button
+          className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
+          disabled={loading}
+        >
           {loading ? "Verifying…" : "Verify and continue"}
         </button>
         <button
@@ -116,7 +116,7 @@ export function StaffSignIn() {
           Mobile number
         </label>
         <input
-          className={inputClass}
+          className="w-full rounded-[9px] border border-[var(--color-border)] bg-white px-[14px] py-[13px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-rose-500)] focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)]/30"
           id="staff-mobile"
           type="tel"
           inputMode="numeric"
@@ -128,7 +128,10 @@ export function StaffSignIn() {
           required
         />
       </div>
-      <button className={buttonClass} disabled={loading}>
+      <button
+        className="flex w-full items-center justify-center rounded-[10px] bg-[linear-gradient(115deg,var(--color-wine-950),var(--color-rose-700),var(--color-rose-500))] px-[18px] py-[13px] font-bold text-white shadow-[0_12px_26px_#167d8d30] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-rose-500)] focus-visible:ring-offset-2"
+        disabled={loading}
+      >
         {loading ? "Sending code…" : "Continue to verification"}
       </button>
     </form>

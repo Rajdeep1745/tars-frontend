@@ -34,8 +34,6 @@ const typeLabels: Record<DocumentType, string> = {
   other: "Other",
 };
 const types = Object.keys(typeLabels) as DocumentType[];
-const fieldClass =
-  "mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700";
 
 function dateValue(value: string) {
   return value.slice(0, 10);
@@ -412,7 +410,7 @@ export function OwnerDocuments({
                 setType(nextType);
                 setNumber(nextType === "driving_licence" ? ownerLicence : "");
               }}
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             >
               {(editing ? [editing.type] : availableTypes).map((choice) => (
                 <option key={choice} value={choice}>
@@ -429,7 +427,7 @@ export function OwnerDocuments({
                 onChange={(event) => setCustomName(event.target.value)}
                 required
                 maxLength={80}
-                className={fieldClass}
+                className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
               />
             </label>
           )}
@@ -441,7 +439,7 @@ export function OwnerDocuments({
               readOnly={type === "driving_licence"}
               required
               maxLength={100}
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             />
           </label>
           <label className="text-[15px] font-bold">
@@ -452,7 +450,7 @@ export function OwnerDocuments({
               onClick={openDatePickerOnClick}
               onChange={(event) => setValidUntil(event.target.value)}
               required
-              className={fieldClass}
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
             />
           </label>
           <label className="text-[15px] font-bold sm:col-span-2">

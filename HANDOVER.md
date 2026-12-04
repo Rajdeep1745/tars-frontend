@@ -6,6 +6,30 @@ This handover includes chronological history. The 4 December sections and manual
 
 ## Latest verified state - 4 December 2026
 
+### Tailwind classes colocated with elements
+
+Removed the large `adminShellClass` selector bundle. Administrator sidebar, page, table, audit and dialog utilities now live directly on their JSX elements, including responsive and conditional status/navigation styles. Unused legacy selector rules were removed with the bundle. Static input/button class variables in staff sign-in, owner vehicle/document forms and officer issued-challan filters were also expanded into their elements' `className` attributes. No stylesheet or business logic was changed.
+
+TypeScript and changed-file Prettier checks passed. The project-wide Prettier check reports 12 unrelated existing files. Authenticated browser review inspected staff sign-in, the administrator violation table, Add violation dialog, area cards and mobile audit/sidebar layout at 390px; no horizontal page overflow was observed on the mobile review. No operational form was submitted. No test code was added or changed.
+
+### Officer draft persistence removed
+
+At the user's request, removed `OfficerDraftProvider`. The officer layout now renders its children directly. Vehicle selection, registration, violations, search text, location, observations and evidence now use local state in the workspace hook instance for each route page. Moving to another officer section discards that page's unfinished form. Vehicle details no longer carries a selected vehicle into issuance; its navigation button now says **Issue e-challan**. Earlier draft-retention notes below describe historical behavior and are superseded by this change. TypeScript, changed-file Prettier and Git whitespace checks passed. An authenticated browser check entered a registration and location, navigated to Issued challans and back, and confirmed both inputs were empty; the form was visually reviewed. No challan was submitted. No test code was added or changed.
+
+### Route implementation migration
+
+Screen JSX now lives in the corresponding `src/app/<role>/<section>/page.tsx`, rather than importing a complete role workspace screen. Administrator page panels, officer vehicle details/history and issued-record filtering, and manager appeal decision fields are colocated with their routes. These remain TypeScript pages to preserve the existing project conventions.
+
+Shared workspace hooks, shells, types and reusable UI are in each role's `_components/workspace.tsx`. The four old `src/features` workspace modules were removed. Officer draft state remains in the persistent layout provider; its type import now points to the route-local shared module. Existing URLs, redirects, API requests and business behavior are preserved. No new test code was added, following the user's existing decision. The old officer test harness still requires an authorized update for the moved implementation.
+
+Verification for this migration: TypeScript and the final production build passed. The final build used `.next-route-review` outside the sandbox after Windows EPERM errors; temporary Next.js changes to tsconfig and next-env were restored. Authenticated browser review covered all four role overviews and sidebar sections, officer vehicle lookup and draft retention through back navigation, and owner document-route refresh. Screens were visually inspected without submitting operational changes. The frontend-wide formatting check reports 13 unrelated files; modified route files are formatted. The final helper colocation was checked again with TypeScript after browser review.
+
+- Every sidebar section now has an explicit Next.js App Router `page.tsx`. Admin, manager and officer workspaces receive their section from the route instead of local tab state. Sidebar links expose `aria-current="page"`; overview shortcuts navigate to the corresponding routes.
+- Each role root (`/admin`, `/manager`, `/officer`, `/owner`) redirects to its `/overview` route. Owner navigation now calls the former Dashboard **Overview**. Staff OTP verification and owner sign-in/signup responses return the appropriate overview URL; see the backend handover.
+- `src/app/officer/layout.tsx` mounts an in-memory `OfficerDraftProvider`, preserving the searched vehicle, registration, selected violations, search text, location, observations and evidence across officer route navigation. Refresh intentionally clears this unsaved draft; leaving the officer layout clears it as well. No draft is stored in browser storage. The owner My Vehicles link stays active on nested document routes.
+- Routing verification: TypeScript and the production build passed. Authenticated browser sign-ins for all four roles landed on `/overview`; sidebar navigation, selected-link semantics, refresh/deep links and officer back navigation were checked. Officer vehicle selection and an unsaved violation/location survived navigation to Issued challans and back. Owner nested document navigation and the legacy owner-root redirect were checked. Rendered admin, manager, officer and owner interfaces were inspected; officer/owner were additionally inspected at 390px with no horizontal page overflow. No challan, payment, appeal decision or document update was submitted.
+- No test code was added or changed, as requested. The existing backend suite passed 58 tests with two optional database cases skipped. The six existing frontend officer tests fail because their VM harness assumes the old component's positional local state and does not load the new draft provider or supply the route section prop. They need an authorized harness update. The frontend-wide Prettier check reports 18 unrelated existing files; changed source files are formatted.
+
 - Violation types show the current fine/date and a separate list of pending fine changes. The edit dialog supports cancelling each future change with confirmation and busy/error feedback.
 - The user's latest manual edit shortens the scheduled-change action to **Cancel** and the confirmation action to **Confirm**. **Keep change** and the separate form-level **Cancel** remain. Preserve these labels.
 - The user's latest manual edit removes the appeal-note explanatory helper text. The visible labels still switch between **Decision note (optional)** and **Rejection reason (required)**. Required/minimum-length behavior, trimming, saving feedback, and the server rule remain intact.
@@ -33,18 +57,22 @@ npm run typecheck
 
 ### Routes
 
-| Route                                                             | Page                              |
-| ----------------------------------------------------------------- | --------------------------------- |
-| `/`                                                               | `src/app/page.tsx`                |
-| `/staff/sign-in`                                                  | `src/app/staff/sign-in/page.tsx`  |
-| `/admin`                                                          | `src/app/admin/page.tsx`          |
-| `/manager`                                                        | `src/app/manager/page.tsx`        |
-| `/officer`                                                        | `src/app/officer/page.tsx`        |
-| `/owner/sign-in`                                                  | `src/app/owner/sign-in/page.tsx`  |
-| `/owner`, `/owner/vehicles`, `/owner/challans`, `/owner/payments` | Owner workspace pages             |
-| `/owner/appeals`, `/owner/notifications`                          | Owner workspace pages             |
-| `/owner/vehicles/[id]/documents`                                  | Owner document list and upload    |
-| `/owner/history`                                                  | Legacy route, absent from sidebar |
+| Route                                                                      | Page                              |
+| -------------------------------------------------------------------------- | --------------------------------- |
+| `/`                                                                        | `src/app/page.tsx`                |
+| `/staff/sign-in`                                                           | `src/app/staff/sign-in/page.tsx`  |
+| `/admin/overview`, `/admin/violation-types`, `/admin/areas`                | Administrator sections            |
+| `/admin/area-managers`, `/admin/audit-trail`                               | Administrator sections            |
+| `/manager/overview`, `/manager/officers`, `/manager/challans`              | Manager sections                  |
+| `/manager/appeals`, `/manager/reports`, `/manager/activity`                | Manager sections                  |
+| `/officer/overview`, `/officer/vehicle-details`                            | Officer sections                  |
+| `/officer/issue-challan`, `/officer/issued-challans`                       | Officer sections                  |
+| `/admin`, `/manager`, `/officer`, `/owner`                                 | Redirect to role overview         |
+| `/owner/sign-in`                                                           | `src/app/owner/sign-in/page.tsx`  |
+| `/owner/overview`, `/owner/vehicles`, `/owner/challans`, `/owner/payments` | Owner workspace pages             |
+| `/owner/appeals`, `/owner/notifications`                                   | Owner workspace pages             |
+| `/owner/vehicles/[id]/documents`                                           | Owner document list and upload    |
+| `/owner/history`                                                           | Legacy route, absent from sidebar |
 
 ### Feature components
 

@@ -1,4 +1,4 @@
-import { ManagerWorkspace } from "@/features/manager/manager-workspace";
+import { redirect } from "next/navigation";
 export default function ManagerPage() {
-  return <ManagerWorkspace />;
+  redirect("/manager/overview");
 }

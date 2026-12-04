@@ -1,4 +1,4 @@
-import { AdminConsole } from "@/features/admin/admin-console";
+import { redirect } from "next/navigation";
 export default function AdminPage() {
-  return <AdminConsole />;
+  redirect("/admin/overview");
 }

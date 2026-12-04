@@ -1,4 +1,4 @@
-import { OfficerWorkspace } from "@/features/officer/officer-workspace";
+import { redirect } from "next/navigation";
 export default function OfficerPage() {
-  return <OfficerWorkspace />;
+  redirect("/officer/overview");
 }

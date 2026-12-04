@@ -1,4 +1,4 @@
-import { OwnerWorkspace } from "@/features/owner/owner-workspace";
+import { redirect } from "next/navigation";
 export default function OwnerDashboardPage() {
-  return <OwnerWorkspace view="dashboard" />;
+  redirect("/owner/overview");
 }
