@@ -314,6 +314,7 @@ const formatDateTime = (value: string) =>
   });
 
 export function ManagerWorkspace() {
+  const [appealBusy, setAppealBusy] = useState<string | null>(null);
   const router = useRouter();
   const { showAlert } = useAlert();
   const [section, setSection] = useState<Section>("Overview"),
@@ -617,11 +618,19 @@ export function ManagerWorkspace() {
   }
   async function decide(e: FormEvent<HTMLFormElement>, id: string) {
     e.preventDefault();
+    if (appealBusy) return;
     const f = new FormData(e.currentTarget);
+    const note = String(f.get("note") ?? "").trim();
+    if (f.get("status") === "rejected" && note.length < 5) {
+      setError("Explain the rejection in at least 5 characters.");
+      return;
+    }
+    setError("");
+    setAppealBusy(id);
     try {
       await api(`/manager/appeals/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status: f.get("status"), note: f.get("note") }),
+        body: JSON.stringify({ status: f.get("status"), note }),
       });
       showAlert(
         "success",
@@ -634,6 +643,8 @@ export function ManagerWorkspace() {
           ? cause.message
           : "Appeal could not be updated.",
       );
+    } finally {
+      setAppealBusy(null);
     }
   }
   const content = loading ? (
@@ -1208,27 +1219,11 @@ export function ManagerWorkspace() {
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-start gap-2">
-                  <select
-                    name="status"
-                    defaultValue={item.status}
-                    className="min-h-11 rounded-lg border border-[var(--color-border)] bg-white px-3"
-                  >
-                    <option value="under_review">Under Review</option>
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                  <input
-                    name="note"
-                    required
-                    minLength={5}
-                    placeholder="Decision note"
-                    className="min-h-11 rounded-lg border border-[var(--color-border)] px-3"
-                  />
-                  <button className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-3 text-[15px] font-bold text-white">
-                    Save
-                  </button>
-                </div>
+                <AppealDecisionFields
+                  key={item.status}
+                  initialStatus={item.status}
+                  busy={appealBusy !== null}
+                />
               </form>
             ))}
           />
@@ -1668,6 +1663,56 @@ export function ManagerWorkspace() {
           </div>
         </OfficerDialog>
       )}
+    </div>
+  );
+}
+
+function AppealDecisionFields({
+  initialStatus,
+  busy,
+}: {
+  initialStatus: string;
+  busy: boolean;
+}) {
+  const [decision, setDecision] = useState(
+    ["approved", "rejected"].includes(initialStatus)
+      ? initialStatus
+      : "under_review",
+  );
+  const rejected = decision === "rejected";
+  return (
+    <div className="flex flex-wrap items-start gap-3 text-[15px]">
+      <label className="grid gap-1 text-[15px] font-semibold">
+        Status
+        <select
+          name="status"
+          disabled={busy}
+          value={decision}
+          onChange={(event) => setDecision(event.target.value)}
+          className="min-h-11 rounded-lg border border-[var(--color-border)] bg-white px-3 text-[15px] font-normal"
+        >
+          <option value="under_review">Under Review</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </label>
+      <label className="grid max-w-full gap-1 text-[15px] font-semibold">
+        {rejected ? "Rejection reason (required)" : "Decision note (optional)"}
+        <input
+          name="note"
+          disabled={busy}
+          required={rejected}
+          minLength={rejected ? 5 : undefined}
+          maxLength={1000}
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--color-border)] px-3 text-[15px] font-normal"
+        />
+      </label>
+      <button
+        disabled={busy}
+        className="min-h-11 self-start rounded-lg bg-[var(--color-wine-900)] px-3 text-[15px] font-bold text-white disabled:opacity-50 sm:mt-6"
+      >
+        {busy ? "Saving…" : "Save"}
+      </button>
     </div>
   );
 }

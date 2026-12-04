@@ -22,6 +22,7 @@ type Violation = {
   amount: number;
   effectiveFrom: string;
   fineStatus: "active" | "scheduled" | null;
+  scheduledChanges: { id: string; amount: number; effectiveFrom: string }[];
 };
 type Area = {
   id: string;
@@ -322,6 +323,25 @@ export function AdminConsole() {
         <ViolationDetailsModal
           item={modal.item}
           onClose={() => setModal(null)}
+          onCancelScheduled={async (changeId) => {
+            try {
+              await api(
+                `/admin/violation-types/${modal.item.id}/scheduled-changes/${changeId}`,
+                { method: "DELETE" },
+              );
+              showAlert(
+                "success",
+                "Scheduled fine change cancelled. The current fine is unchanged.",
+              );
+              await reload();
+            } catch (cause) {
+              throw new Error(
+                cause instanceof ApiError
+                  ? cause.message
+                  : "Could not cancel the scheduled change.",
+              );
+            }
+          }}
           onSave={async (value) => {
             setError("");
             try {
@@ -622,8 +642,8 @@ function ViolationsPanel({
             <tr>
               <th>Violation</th>
               <th>Code</th>
-              <th>Fine amount</th>
-              <th>Active from</th>
+              <th>Current fine</th>
+              <th>Scheduled changes</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -644,9 +664,33 @@ function ViolationsPanel({
                   ) : (
                     <span className="text-[var(--color-muted)]">Not set</span>
                   )}
+                  <span className="mt-1 block text-[15px] font-normal text-[var(--color-muted)]">
+                    From{" "}
+                    {item.effectiveFrom ? formatDate(item.effectiveFrom) : "—"}
+                  </span>
                 </td>
-                <td>
-                  {item.effectiveFrom ? formatDate(item.effectiveFrom) : "—"}
+                <td className="min-w-[170px] text-[15px]">
+                  {item.scheduledChanges?.length ? (
+                    <ul className="space-y-2">
+                      {item.scheduledChanges.map((change) => (
+                        <li
+                          key={change.id}
+                          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950"
+                        >
+                          <span className="font-semibold tabular-nums">
+                            ₹{change.amount.toLocaleString("en-IN")}
+                          </span>
+                          <span className="block text-[15px]">
+                            From {formatDate(change.effectiveFrom)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-[15px] text-[var(--color-muted)]">
+                      No scheduled changes
+                    </span>
+                  )}
                 </td>
                 <td>
                   <span
@@ -666,7 +710,7 @@ function ViolationsPanel({
                   </span>
                 </td>
                 <td>
-                  <div className="row-actions">
+                  <div className="row-actions flex-wrap">
                     <button
                       className="admin-row-action"
                       onClick={() => onEdit(item)}
@@ -1010,10 +1054,12 @@ function ModalFrame({
 function ViolationDetailsModal({
   item,
   onClose,
+  onCancelScheduled,
   onSave,
 }: {
   item: Violation;
   onClose: () => void;
+  onCancelScheduled: (changeId: string) => Promise<void>;
   onSave: (value: {
     code: string;
     name: string;
@@ -1022,6 +1068,29 @@ function ViolationDetailsModal({
     effectiveFrom: string;
   }) => void;
 }) {
+  const [scheduled, setScheduled] = useState(item.scheduledChanges ?? []);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  async function cancelScheduled(changeId: string) {
+    setCancelling(true);
+    setCancelError("");
+    try {
+      await onCancelScheduled(changeId);
+      setScheduled((changes) =>
+        changes.filter((change) => change.id !== changeId),
+      );
+      setConfirmId(null);
+    } catch (cause) {
+      setCancelError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not cancel the scheduled change.",
+      );
+    } finally {
+      setCancelling(false);
+    }
+  }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1035,7 +1104,77 @@ function ViolationDetailsModal({
   };
   return (
     <ModalFrame title="Edit violation type and fine" onClose={onClose}>
-      <form className="modal-form" onSubmit={submit}>
+      <form
+        className="modal-form max-h-[75dvh] overflow-y-auto"
+        onSubmit={submit}
+      >
+        <section
+          aria-labelledby="scheduled-fine-heading"
+          className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-cream-50)] p-4 text-[15px]"
+        >
+          <h3 id="scheduled-fine-heading" className="text-[16px] font-bold">
+            Scheduled changes
+          </h3>
+          {scheduled.length ? (
+            scheduled.map((change) => (
+              <div
+                key={change.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3"
+              >
+                <p className="text-[15px]">
+                  <strong>₹{change.amount.toLocaleString("en-IN")}</strong>
+                  <span className="block">
+                    From {formatDate(change.effectiveFrom)}
+                  </span>
+                </p>
+                {confirmId === change.id ? (
+                  <div className="grid gap-2">
+                    <p className="text-[15px]">Cancel this scheduled change?</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={cancelling}
+                        onClick={() => cancelScheduled(change.id)}
+                        className="min-h-11 rounded-lg bg-[var(--color-danger)] px-3 text-[15px] font-bold text-white disabled:opacity-50"
+                      >
+                        {cancelling ? "Cancelling…" : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancelling}
+                        onClick={() => setConfirmId(null)}
+                        className="admin-secondary min-h-11"
+                      >
+                        Keep change
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => {
+                      setConfirmId(change.id);
+                      setCancelError("");
+                    }}
+                    className="min-h-11 rounded-lg border border-[var(--color-danger)] px-3 text-[15px] font-semibold text-[var(--color-danger)] focus-visible:ring-2 focus-visible:ring-[var(--color-danger)]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            ))
+          ) : (
+            <p className="text-[15px] text-[var(--color-muted)]">
+              No scheduled changes.
+            </p>
+          )}
+          {cancelError && (
+            <p role="alert" className="text-[15px] text-[var(--color-danger)]">
+              {cancelError}
+            </p>
+          )}
+        </section>
         <label>
           Violation name
           <input name="name" defaultValue={item.name} required />
@@ -1069,14 +1208,20 @@ function ViolationDetailsModal({
           />
         </label>
         <p className="form-hint">
-          A future date schedules the new amount while preserving the currently
-          effective fine and all historic challan snapshots.
+          A future date schedules a change shown in the violation list. Today
+          updates the current fine immediately. Existing challan amounts stay
+          unchanged.
         </p>
         <div className="modal-actions">
           <button type="button" className="admin-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="admin-primary">Save changes</button>
+          <button
+            disabled={cancelling}
+            className="admin-primary disabled:opacity-50"
+          >
+            Save changes
+          </button>
         </div>
       </form>
     </ModalFrame>

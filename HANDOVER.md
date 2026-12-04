@@ -1,8 +1,22 @@
 # TARS Frontend Handover
 
-Updated on 3 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve user changes in both working trees.
+Updated on 4 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve user changes in both working trees.
 
-This handover includes chronological history. The 3 December section describes the current owner screens where earlier sections differ.
+This handover includes chronological history. The 4 December sections and manual-edit review describe the current administrator fine controls and manager appeal form. The 3 December section remains the current owner-screen reference.
+
+## Latest verified state - 4 December 2026
+
+- Violation types show the current fine/date and a separate list of pending fine changes. The edit dialog supports cancelling each future change with confirmation and busy/error feedback.
+- The user's latest manual edit shortens the scheduled-change action to **Cancel** and the confirmation action to **Confirm**. **Keep change** and the separate form-level **Cancel** remain. Preserve these labels.
+- The user's latest manual edit removes the appeal-note explanatory helper text. The visible labels still switch between **Decision note (optional)** and **Rejection reason (required)**. Required/minimum-length behavior, trimming, saving feedback, and the server rule remain intact.
+- **Accessibility issue resolved:** removed the note input's dangling `aria-describedby` and the now-unused `appealId` prop from `AppealDecisionFields`. The visible wrapping label still names the input. The user's helper-text removal and button labels are preserved; required/minimum-length behavior is unchanged.
+- Read-only verification found the configured local database already has the final current/pending fine schema. Do not assume migrations are pending solely from earlier chronological notes. Backend migration files `001` and `002` are still untracked and must be included in the eventual commit.
+
+## Current validation and follow-up
+
+The latest implementation check passed TypeScript and Prettier for the changed component and both handovers. The project-wide frontend formatting check still reports 22 unrelated files. The latest authenticated browser review used the running local application at port 3000, confirmed the note fields have visible accessible names and no dangling description reference, and visually inspected the rendered manager Appeals page. Optional notes remain optional; rejection still requires at least five characters. No appeal decision was submitted during that review.
+
+The earlier cancellation and note-saving flows were exercised on a disposable database; the local application review for the accessibility fix was read-only apart from signing in. No new tests, database changes or production build were needed for the accessibility fix. This handover refresh reread the component and repository status and formatted the documentation; it did not rerun the earlier test suites. Preserve the user's short Cancel/Confirm labels and removed helper text.
 
 ## Runtime
 
@@ -179,3 +193,27 @@ The owner dashboard now leads with total outstanding fines and a **Review challa
 Officers open an uploaded document in `src/features/officer/officer-document-preview.tsx`; the modal fetches the scoped file, shows an image or PDF, and offers Download inside the preview. It includes loading/error states, an accessible title, and object URL cleanup. The officer vehicle page uses this preview button.
 
 The frontend build and TypeScript check passed. All six `tests/officer-workspace.test.cjs` tests passed; the user explicitly authorized updating tests. Modified files passed Prettier, and `git diff --check` passed. A browser review against an isolated production build and API displayed empty owner sign-in fields, the new dashboard, stacked full-width appeals, correctly colored pills, the payment history, and the officer document modal with Preview then Download. At 390px, the dashboard and appeals layout stayed within the viewport without horizontal page overflow. The existing development server at port 3000 had a stale Next.js module overlay; isolated review caches were removed after review. Do not build into `.next` while `next dev` is running.
+
+### Current and scheduled violation fines - 4 December 2026
+
+The administrator's Violation types table now shows the current fine and its effective date together, plus a Scheduled changes column listing each pending amount and date. Empty pending lists say No scheduled changes. Pending changes do not replace the current amount or make an active violation Scheduled. The existing edit form uses today's date for immediate changes and future dates to schedule; its help text explains that issued challan amounts stay unchanged.
+
+The API exposes `scheduledChanges` alongside current `amount`, `effectiveFrom` and `fineStatus`. Backend migration 002 is required for the new API; see the backend handover for upgrade steps. Authenticated review used a disposable PostgreSQL database and isolated ports 3003/4003. Desktop (1366px) and mobile (390px) were inspected; the table retains its local horizontal scroll at narrow widths and the page does not overflow. TypeScript and modified-file formatting pass. The project-wide formatting check reports 22 unrelated existing files, left untouched.
+
+### Scheduled fine cancellation and conditional appeal notes - 4 December 2026
+
+The violation edit dialog lists pending amount/date changes with Cancel, Confirm and Keep change controls (the first two labels were shortened by the user after the initial browser review). Cancellation uses the administrator DELETE endpoint, displays busy/error feedback, removes the entry from the dialog and reloads the catalogue. The form scrolls within the dialog on small viewports. Cancelling a pending change preserves the current amount.
+
+Manager appeal status controls now have visible labels. Decision note is optional for Under Review and Approved; selecting Rejected changes the label to Rejection reason (required) and sets the five-character minimum. The user subsequently removed the explanatory help. The dangling description reference left by that edit has now been removed; see the accessibility fix below. Trimmed whitespace-only/short rejection reasons are also blocked before submission. Save controls show a busy state. Owner appeal-history note typing now allows null, matching the existing conditional rendering.
+
+Authenticated checks used an isolated frontend/API and disposable PostgreSQL database, verifying successful cancellation, note-free status saving, rejection validation and successful reason saving. Desktop and 390px manager layout were inspected without horizontal page overflow. TypeScript and modified-file Prettier checks pass; the project-wide formatting check retains unrelated pre-existing warnings. No new database migration is required for these additions.
+
+### Handover verification and manual-edit review - 4 December 2026
+
+Compared the current repository diffs with the implementation from this conversation. The identified manual edits are the shortened scheduled-change button labels in `admin-console.tsx` and removal of the appeal helper span in `manager-workspace.tsx`. They do not change the cancellation API, current fine preservation, rejected-only note requirement, optional note persistence, or save handlers. The missing accessible-description target was identified in this review and fixed in the subsequent accessibility follow-up; see Latest verified state.
+
+Rerun against the current source: TypeScript and Prettier for `admin-console.tsx`, `manager-workspace.tsx` and `owner-workspace.tsx` passed. The backend standard suite passed 58 tests with two optional database cases skipped. The earlier desktop/mobile browser review predates these manual copy/helper edits; no new browser review or production build was performed for this handover update. Earlier project-wide formatting warnings remain a separate known issue. Only the handover documents were edited during that handover-only review.
+
+### Appeal note accessibility fix - 4 December 2026
+
+Removed the dangling `aria-describedby` from the appeal note input and removed its now-unused `appealId` prop. The wrapping visible label remains the accessible name. The user's removed helper text stays removed; the optional/rejected-only validation is unchanged. TypeScript passed. An authenticated browser review of the local manager Appeals page confirmed both optional inputs have their visible names, no description reference and no minimum length; the rejection input has its visible name, no description reference, required=true and minLength=5. The rendered page was visually inspected. No appeal decisions were submitted during this review.

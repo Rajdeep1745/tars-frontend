@@ -40,7 +40,7 @@ type Appeal = {
   reason: string;
   status: string;
   submittedAt: string;
-  history: { status: string; note: string; at: string }[];
+  history: { status: string; note: string | null; at: string }[];
 };
 type EvidenceUpload = {
   name: string;
