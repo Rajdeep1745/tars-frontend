@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { MetricCard } from "@/components/metric-card";
 
 import {
@@ -13,7 +14,8 @@ export default function Page() {
   });
   return renderShell(
     <>
-      <div className="mb-6">
+      <div className="relative pr-16 mb-6">
+        <NotificationBell role="manager" className="absolute right-0 top-7" />
         <p className="text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-rose-700)]">
           Jurisdiction data
         </p>

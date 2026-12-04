@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 
 import { Area, useAdminConsole } from "@/app/admin/_components/workspace";
 export default function Page() {
@@ -22,7 +23,8 @@ function AreasPanel({
 }) {
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-6">
+      <header className="relative flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-6 pr-16">
+        <NotificationBell role="admin" className="absolute right-0 top-7" />
         <div>
           <p className="text-[15px] font-bold uppercase tracking-[0.14em] text-[var(--color-rose-700)]">
             Jurisdictions
@@ -36,7 +38,7 @@ function AreasPanel({
           </p>
         </div>
         <button
-          className="min-h-11 rounded-lg bg-[var(--color-wine-900)] px-3.5 py-[11px] text-[15px] font-bold text-white hover:bg-[var(--color-wine-800)]"
+          className="mt-7 min-h-11 rounded-lg bg-[var(--color-wine-900)] px-3.5 py-[11px] text-[15px] font-bold text-white hover:bg-[var(--color-wine-800)]"
           onClick={onCreate}
         >
           + Add area

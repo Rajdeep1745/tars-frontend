@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 
 import {
   Audit,
@@ -12,7 +13,8 @@ export default function Page() {
 function AuditPanel({ audit }: { audit: Audit[] }) {
   return (
     <section className="mt-[22px] rounded-[15px] border border-[var(--color-border)] bg-white p-[25px] shadow-sm">
-      <div className="flex items-start justify-between">
+      <div className="relative flex items-start justify-between pr-16">
+        <NotificationBell role="admin" className="absolute right-0 top-7" />
         <div>
           <p className="m-0 text-[15px] font-bold uppercase tracking-[0.15em] text-[var(--color-rose-500)]">
             Immutable activity
