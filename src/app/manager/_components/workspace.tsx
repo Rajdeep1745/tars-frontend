@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceData } from "@/components/workspace-data";
 
 import { useAlert } from "@/components/alert-provider";
 import { api, API_URL, ApiError } from "@/lib/api";
@@ -332,13 +333,26 @@ export const formatDateTime = (value: string) =>
   });
 
 export function useManagerWorkspace({ section }: { section: Section }) {
+  const { snapshot, saveSnapshot } = useWorkspaceData<{
+    overview: Overview;
+    officers: Officer[];
+    assignableOfficers: AssignableOfficer[];
+    appeals: Appeal[];
+    report: Report;
+    initialChallans?: ChallanList;
+    initialActivity?: ActivityList;
+  }>("manager");
   const [appealBusy, setAppealBusy] = useState<string | null>(null);
   const router = useRouter();
   const { showAlert } = useAlert();
-  const [overview, setOverview] = useState<Overview>(),
-    [officers, setOfficers] = useState<Officer[]>([]),
+  const [overview, setOverview] = useState<Overview | undefined>(
+      () => snapshot?.overview ?? undefined,
+    ),
+    [officers, setOfficers] = useState<Officer[]>(
+      () => snapshot?.officers ?? [],
+    ),
     [assignableOfficers, setAssignableOfficers] = useState<AssignableOfficer[]>(
-      [],
+      snapshot?.assignableOfficers ?? [],
     ),
     [assigning, setAssigning] = useState(false),
     [creating, setCreating] = useState(false),
@@ -351,19 +365,25 @@ export function useManagerWorkspace({ section }: { section: Section }) {
     [evidenceUrl, setEvidenceUrl] = useState(""),
     [evidenceError, setEvidenceError] = useState(""),
     [evidenceLoading, setEvidenceLoading] = useState(false),
-    [appeals, setAppeals] = useState<Appeal[]>([]),
-    [report, setReport] = useState<Report>(),
+    [appeals, setAppeals] = useState<Appeal[]>(() => snapshot?.appeals ?? []),
+    [report, setReport] = useState<Report | undefined>(
+      () => snapshot?.report ?? undefined,
+    ),
     [draftFilters, setDraftFilters] =
       useState<ChallanFilters>(emptyChallanFilters),
     [appliedFilters, setAppliedFilters] =
       useState<ChallanFilters>(emptyChallanFilters),
     [challanPage, setChallanPage] = useState(1),
-    [challans, setChallans] = useState<ChallanList>(),
+    [challans, setChallans] = useState<ChallanList | undefined>(
+      snapshot?.initialChallans,
+    ),
     [challansLoading, setChallansLoading] = useState(false),
     [challansError, setChallansError] = useState(""),
     [challansReload, setChallansReload] = useState(0),
     [activityPage, setActivityPage] = useState(1),
-    [activity, setActivity] = useState<ActivityList>(),
+    [activity, setActivity] = useState<ActivityList | undefined>(
+      snapshot?.initialActivity,
+    ),
     [activityLoading, setActivityLoading] = useState(false),
     [activityError, setActivityError] = useState(""),
     [activityReload, setActivityReload] = useState(0),
@@ -419,6 +439,13 @@ export function useManagerWorkspace({ section }: { section: Section }) {
         api<Appeal[]>("/manager/appeals"),
         api<Report>("/manager/reports"),
       ]);
+      saveSnapshot({
+        overview: o,
+        officers: of,
+        assignableOfficers: available,
+        appeals: a,
+        report: r,
+      });
       setOverview(o);
       setOfficers(of);
       setAssignableOfficers(available);
@@ -447,7 +474,14 @@ export function useManagerWorkspace({ section }: { section: Section }) {
     setChallansError("");
     void api<ChallanList>(`/manager/challans?${query}`)
       .then((data) => {
-        if (current) setChallans(data);
+        if (current) {
+          setChallans(data);
+          if (
+            challanPage === 1 &&
+            Object.values(appliedFilters).every((value) => !value)
+          )
+            saveSnapshot({ initialChallans: data });
+        }
       })
       .catch((cause) => {
         if (current)
@@ -471,7 +505,10 @@ export function useManagerWorkspace({ section }: { section: Section }) {
     setActivityError("");
     void api<ActivityList>(`/manager/activity?page=${activityPage}`)
       .then((data) => {
-        if (current) setActivity(data);
+        if (current) {
+          setActivity(data);
+          if (activityPage === 1) saveSnapshot({ initialActivity: data });
+        }
       })
       .catch((cause) => {
         if (current)
@@ -665,33 +702,34 @@ export function useManagerWorkspace({ section }: { section: Section }) {
     }
   }
   function renderShell(children: React.ReactNode) {
-    const content = loading ? (
-      <div className="grid min-h-64 place-items-center">
+    const content =
+      loading && !overview ? (
+        <div className="grid min-h-64 place-items-center">
+          <div
+            role="status"
+            aria-label="Loading manager workspace"
+            className="size-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]"
+          />
+        </div>
+      ) : error && !overview ? (
         <div
-          role="status"
-          aria-label="Loading manager workspace"
-          className="size-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]"
-        />
-      </div>
-    ) : error && !overview ? (
-      <div
-        role="alert"
-        className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm"
-      >
-        <h1 className="font-serif text-2xl font-semibold text-[var(--color-wine-900)]">
-          Workspace unavailable
-        </h1>
-        <p className="mt-2 text-[15px] text-[var(--color-muted)]">{error}</p>
-        <button
-          onClick={() => void load()}
-          className="mt-4 min-h-11 rounded-lg bg-[var(--color-wine-900)] px-5 font-bold text-white"
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm"
         >
-          Try again
-        </button>
-      </div>
-    ) : (
-      <>{children}</>
-    );
+          <h1 className="font-serif text-2xl font-semibold text-[var(--color-wine-900)]">
+            Workspace unavailable
+          </h1>
+          <p className="mt-2 text-[15px] text-[var(--color-muted)]">{error}</p>
+          <button
+            onClick={() => void load()}
+            className="mt-4 min-h-11 rounded-lg bg-[var(--color-wine-900)] px-5 font-bold text-white"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>{children}</>
+      );
     return (
       <div className="min-h-dvh bg-[radial-gradient(circle_at_85%_10%,#b9e4e84d_0%,transparent_25%),var(--color-cream-50)] lg:flex">
         <aside className="flex w-full flex-col bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:h-dvh lg:w-[245px] lg:overflow-hidden lg:p-[25px_16px]">
@@ -746,7 +784,10 @@ export function useManagerWorkspace({ section }: { section: Section }) {
             Log out
           </button>
         </aside>
-        <main className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]">
+        <main
+          aria-busy={loading}
+          className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]"
+        >
           <section className="mt-7">{content}</section>
         </main>
         {officerModal && (

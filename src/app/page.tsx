@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackendHealthPill } from "@/components/backend-health";
 
 export default function Home() {
   return (
@@ -14,10 +15,7 @@ export default function Home() {
           <b>TARS</b>
         </Link>
         <div className="flex items-center gap-6 text-[15px] text-[var(--color-muted)]">
-          <span className="rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2 text-[var(--color-muted)] shadow-sm">
-            <i className="mr-2 inline-block size-2 rounded-full bg-[var(--color-success)]" />
-            System operational
-          </span>
+          <BackendHealthPill />
         </div>
       </nav>
       <section className="mx-auto grid max-w-[1360px] gap-10 px-5 py-8 sm:px-8 lg:min-h-[calc(100dvh-92px)] lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-10">

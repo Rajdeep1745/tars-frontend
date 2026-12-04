@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceData } from "@/components/workspace-data";
 
 import { useAlert } from "@/components/alert-provider";
 import { OwnerAddVehicle } from "@/features/owner/owner-add-vehicle";
@@ -148,15 +149,27 @@ export function useOwnerWorkspace({
     | "notifications";
   documentVehicleId?: string;
 }) {
+  const { snapshot, saveSnapshot } = useWorkspaceData<{
+    dashboard: Dashboard;
+    challans: Challan[];
+    payments?: Payment[];
+    appeals?: Appeal[];
+    notifications?: Notification[];
+    sessionName: string;
+  }>("owner");
   const router = useRouter();
   const { showAlert } = useAlert();
   const pathname = usePathname();
-  const [dashboard, setDashboard] = useState<Dashboard>();
-  const [challans, setChallans] = useState<Challan[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [appeals, setAppeals] = useState<Appeal[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [sessionName, setSessionName] = useState("");
+  const [dashboard, setDashboard] = useState<Dashboard | undefined>(
+    snapshot?.dashboard,
+  );
+  const [challans, setChallans] = useState<Challan[]>(snapshot?.challans ?? []);
+  const [payments, setPayments] = useState<Payment[]>(snapshot?.payments ?? []);
+  const [appeals, setAppeals] = useState<Appeal[]>(snapshot?.appeals ?? []);
+  const [notifications, setNotifications] = useState<Notification[]>(
+    snapshot?.notifications ?? [],
+  );
+  const [sessionName, setSessionName] = useState(snapshot?.sessionName ?? "");
   const [selected, setSelected] = useState("");
   useEffect(() => {
     if (view !== "challans") return;
@@ -198,23 +211,59 @@ export function useOwnerWorkspace({
     setError("");
     try {
       const challanFilter = view === "history" ? "?paymentStatus=paid" : "";
-      const [dash, challanData, session] = await Promise.all([
+      const [dash, challanData, session, additional] = await Promise.all([
         api<Dashboard>(
           `/dashboard${showVehicleSelector && selected ? `?vehicleId=${selected}` : ""}`,
         ),
         loadAllChallans(challanFilter),
         api<{ name: string }>("/auth/session"),
+        Promise.allSettled([
+          api<Payment[]>("/payments"),
+          api<Appeal[]>("/appeals"),
+          api<Notification[]>("/notifications"),
+        ]),
       ]);
       setDashboard(dash);
       setChallans(challanData);
       setSessionName(session.name);
       if (showVehicleSelector && !selected && dash.selectedVehicleId)
         setSelected(dash.selectedVehicleId);
-      if (view === "payments")
-        setPayments(await api<List<Payment>>("/payments"));
-      if (view === "appeals") setAppeals(await api<List<Appeal>>("/appeals"));
-      if (view === "notifications")
-        setNotifications(await api<List<Notification>>("/notifications"));
+      const [paymentResult, appealResult, notificationResult] = additional;
+      const nextPayments =
+        paymentResult.status === "fulfilled"
+          ? paymentResult.value
+          : snapshot?.payments;
+      const nextAppeals =
+        appealResult.status === "fulfilled"
+          ? appealResult.value
+          : snapshot?.appeals;
+      const nextNotifications =
+        notificationResult.status === "fulfilled"
+          ? notificationResult.value
+          : snapshot?.notifications;
+      saveSnapshot({
+        dashboard:
+          showVehicleSelector && selected
+            ? (snapshot?.dashboard ?? dash)
+            : dash,
+        challans: challanData,
+        sessionName: session.name,
+        payments: nextPayments,
+        appeals: nextAppeals,
+        notifications: nextNotifications,
+      });
+      if (nextPayments) setPayments(nextPayments);
+      if (nextAppeals) setAppeals(nextAppeals);
+      if (nextNotifications) setNotifications(nextNotifications);
+      const pageResult =
+        view === "payments"
+          ? paymentResult
+          : view === "appeals"
+            ? appealResult
+            : view === "notifications"
+              ? notificationResult
+              : undefined;
+      if (pageResult?.status === "rejected") throw pageResult.reason;
     } catch (err) {
       const issue = err as ApiError;
       if (
@@ -435,6 +484,7 @@ export function useOwnerWorkspace({
           </button>
         </aside>
         <main
+          aria-busy={loading}
           id="owner-content"
           className="min-w-0 w-full p-5 sm:p-8 lg:ml-64 lg:w-[calc(100%-256px)] lg:p-6 xl:p-8 2xl:p-12"
         >
@@ -476,7 +526,7 @@ export function useOwnerWorkspace({
               </label>
             )}
           </header>
-          {loading ? (
+          {loading && !dashboard ? (
             <div className="mt-10 grid min-h-60 place-items-center">
               <div
                 className="size-9 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]"

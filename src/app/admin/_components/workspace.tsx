@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceData } from "@/components/workspace-data";
 import { useAlert } from "@/components/alert-provider";
 import { api, ApiError } from "@/lib/api";
 import { openDatePickerOnClick } from "@/lib/date-picker";
@@ -87,13 +88,26 @@ export function formatDate(value: string) {
 }
 
 export function useAdminConsole({ tab }: { tab: Tab }) {
+  const { snapshot, saveSnapshot } = useWorkspaceData<{
+    overview: Overview;
+    violations: Violation[];
+    managers: Manager[];
+    areas: Area[];
+    audit: Audit[];
+  }>("admin");
   const router = useRouter();
   const { showAlert } = useAlert();
-  const [overview, setOverview] = useState<Overview>();
-  const [violations, setViolations] = useState<Violation[]>([]);
-  const [managers, setManagers] = useState<Manager[]>([]);
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [audit, setAudit] = useState<Audit[]>([]);
+  const [overview, setOverview] = useState<Overview | undefined>(
+    () => snapshot?.overview ?? undefined,
+  );
+  const [violations, setViolations] = useState<Violation[]>(
+    () => snapshot?.violations ?? [],
+  );
+  const [managers, setManagers] = useState<Manager[]>(
+    () => snapshot?.managers ?? [],
+  );
+  const [areas, setAreas] = useState<Area[]>(() => snapshot?.areas ?? []);
+  const [audit, setAudit] = useState<Audit[]>(() => snapshot?.audit ?? []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<ModalState>(null);
@@ -110,6 +124,13 @@ export function useAdminConsole({ tab }: { tab: Tab }) {
         api<Area[]>("/admin/areas"),
         api<Audit[]>("/admin/audit-logs"),
       ]);
+      saveSnapshot({
+        overview: o,
+        violations: v,
+        managers: m,
+        areas: a,
+        audit: l,
+      });
       setOverview(o);
       setViolations(v);
       setManagers(m);
@@ -229,7 +250,10 @@ export function useAdminConsole({ tab }: { tab: Tab }) {
   function renderShell(children: React.ReactNode) {
     if (loading && !overview)
       return (
-        <main className="grid min-h-dvh place-content-center gap-3.5 bg-[var(--color-cream-50)] text-[var(--color-wine-900)]">
+        <main
+          aria-busy={loading}
+          className="grid min-h-dvh place-content-center gap-3.5 bg-[var(--color-cream-50)] text-[var(--color-wine-900)]"
+        >
           <span className="mx-auto size-[30px] animate-spin rounded-full border-[3px] border-[var(--color-rose-500)]/20 border-t-[var(--color-wine-900)]" />{" "}
           Loading administration workspace…
         </main>
@@ -279,7 +303,10 @@ export function useAdminConsole({ tab }: { tab: Tab }) {
             <span>↪</span> Log out
           </button>
         </aside>
-        <main className="ml-[260px] max-w-[1450px] p-[45px_55px_70px] max-[900px]:ml-[210px] max-[900px]:p-7 max-[620px]:ml-0 max-[620px]:p-[28px_18px]">
+        <main
+          aria-busy={loading}
+          className="ml-[260px] max-w-[1450px] p-[45px_55px_70px] max-[900px]:ml-[210px] max-[900px]:p-7 max-[620px]:ml-0 max-[620px]:p-[28px_18px]"
+        >
           {children}
         </main>
         {modal?.kind === "edit-violation" && (

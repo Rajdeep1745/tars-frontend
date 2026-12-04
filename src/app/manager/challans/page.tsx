@@ -156,7 +156,7 @@ export default function Page() {
       </Panel>
       <div className="mt-6">
         <Panel title={`Area challans · ${challans?.total ?? 0}`}>
-          {challansLoading ? (
+          {challansLoading && !challans ? (
             <p role="status" className="text-[15px] text-[var(--color-muted)]">
               Loading challans…
             </p>

@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceData } from "@/components/workspace-data";
 
 import { useAlert } from "@/components/alert-provider";
 import { OfficerDocumentPreview } from "@/features/officer/officer-document-preview";
@@ -147,11 +148,20 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function useOfficerWorkspace({ section }: { section: Section }) {
+  const { snapshot, saveSnapshot } = useWorkspaceData<{
+    overview: Overview;
+    violations: Violation[];
+    issued: Challan[];
+  }>("officer");
   const router = useRouter();
   const { showAlert } = useAlert();
-  const [overview, setOverview] = useState<Overview>();
-  const [violations, setViolations] = useState<Violation[]>([]);
-  const [issued, setIssued] = useState<Challan[]>([]);
+  const [overview, setOverview] = useState<Overview | undefined>(
+    () => snapshot?.overview ?? undefined,
+  );
+  const [violations, setViolations] = useState<Violation[]>(
+    () => snapshot?.violations ?? [],
+  );
+  const [issued, setIssued] = useState<Challan[]>(() => snapshot?.issued ?? []);
   const [vehicle, setVehicle] = useState<Vehicle>();
   const [registration, setRegistration] = useState("");
   const [selectedViolationIds, setSelectedViolationIds] = useState<string[]>(
@@ -187,6 +197,11 @@ export function useOfficerWorkspace({ section }: { section: Section }) {
         api<Violation[]>("/officer/violations"),
         api<Challan[]>("/officer/challans"),
       ]);
+      saveSnapshot({
+        overview: dashboard,
+        violations: types,
+        issued: challans,
+      });
       setOverview(dashboard);
       setViolations(types);
       setIssued(challans);
@@ -412,14 +427,15 @@ export function useOfficerWorkspace({ section }: { section: Section }) {
   );
 
   function renderShell(children: React.ReactNode) {
-    const content = loading ? (
-      <div className="grid min-h-64 place-items-center" aria-busy="true">
-        <div className="size-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]" />
-        <span className="sr-only">Loading officer workspace</span>
-      </div>
-    ) : (
-      <>{children}</>
-    );
+    const content =
+      loading && !overview ? (
+        <div className="grid min-h-64 place-items-center" aria-busy="true">
+          <div className="size-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-rose-500)]" />
+          <span className="sr-only">Loading officer workspace</span>
+        </div>
+      ) : (
+        <>{children}</>
+      );
     return (
       <div className="min-h-dvh bg-[radial-gradient(circle_at_85%_10%,#b9e4e84d_0%,transparent_25%),var(--color-cream-50)] lg:flex">
         <aside className="flex w-full flex-col bg-[linear-gradient(165deg,var(--color-wine-950),var(--color-wine-900)_42%,var(--color-rose-700))] p-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:h-dvh lg:w-[245px] lg:overflow-hidden lg:p-[25px_16px]">
@@ -474,7 +490,10 @@ export function useOfficerWorkspace({ section }: { section: Section }) {
             Log out
           </button>
         </aside>
-        <main className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]">
+        <main
+          aria-busy={loading}
+          className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]"
+        >
           <header className="mb-7">
             <p className="text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-rose-700)]">
               Field operations

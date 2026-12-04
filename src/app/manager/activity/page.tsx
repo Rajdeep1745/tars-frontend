@@ -30,7 +30,7 @@ export default function Page() {
         </p>
       </div>
       <Panel title="Recent activity" plain>
-        {activityLoading ? (
+        {activityLoading && !activity ? (
           <p role="status" className="text-[15px] text-[var(--color-muted)]">
             Loading area activity…
           </p>

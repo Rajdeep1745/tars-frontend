@@ -2,45 +2,57 @@
 
 Updated on 4 December 2026. Backend details are in `../tars-backend/HANDOVER.md`. Keep credentials, tokens, and other secrets out of source control. Preserve user changes in both working trees.
 
-This handover includes chronological history. The 4 December sections and manual-edit review describe the current administrator fine controls and manager appeal form. The 3 December section remains the current owner-screen reference.
+This handover includes chronological history. Read Latest verified state first for the current routing, page ownership, navigation snapshots, officer form reset, inline Tailwind and live health indicator. Older dated sections retain the fine/appeal and owner workflow history; they do not override the current summary.
 
 ## Latest verified state - 4 December 2026
 
-### Tailwind classes colocated with elements
+This section supersedes earlier chronological notes about route ownership, officer drafts, styling variables, migration tracking and validation.
 
-Removed the large `adminShellClass` selector bundle. Administrator sidebar, page, table, audit and dialog utilities now live directly on their JSX elements, including responsive and conditional status/navigation styles. Unused legacy selector rules were removed with the bundle. Static input/button class variables in staff sign-in, owner vehicle/document forms and officer issued-challan filters were also expanded into their elements' `className` attributes. No stylesheet or business logic was changed.
+### Sidebar navigation without flashes
 
-TypeScript and changed-file Prettier checks passed. The project-wide Prettier check reports 12 unrelated existing files. Authenticated browser review inspected staff sign-in, the administrator violation table, Add violation dialog, area cards and mobile audit/sidebar layout at 390px; no horizontal page overflow was observed on the mobile review. No operational form was submitted. No test code was added or changed.
+Sidebar navigation no longer resets each workspace to empty data and a loading screen. Each role layout mounts WorkspaceDataProvider from src/components/workspace-data.tsx, keeping the last completed server responses available across that role's routes. Pages initialize from these snapshots and revalidate in the background; aria-busy exposes refresh work without replacing populated content. Initial entry still has its loading state. Manager first-page challan/activity results are reused on return visits; filters and pagination remain local. Owner payments, appeals and notifications are loaded alongside its initial workspace data so their first sidebar visit is ready; optional failures do not fail unrelated sections. A selected-vehicle dashboard response does not replace the unfiltered overview snapshot.
 
-### Officer draft persistence removed
+These snapshots contain fetched data only: officer vehicle lookup results, violation selections, evidence and unsaved inputs remain local and reset on navigation. Snapshots are scoped to the mounted role layout, discarded when leaving it, and reset across owner sign-in (which shares the owner layout). No browser storage or global cross-session cache is used. No screen JSX moved back out of its route page.
 
-At the user's request, removed `OfficerDraftProvider`. The officer layout now renders its children directly. Vehicle selection, registration, violations, search text, location, observations and evidence now use local state in the workspace hook instance for each route page. Moving to another officer section discards that page's unfinished form. Vehicle details no longer carries a selected vehicle into issuance; its navigation button now says **Issue e-challan**. Earlier draft-retention notes below describe historical behavior and are superseded by this change. TypeScript, changed-file Prettier and Git whitespace checks passed. An authenticated browser check entered a registration and location, navigated to Issued challans and back, and confirmed both inputs were empty; the form was visually reviewed. No challan was submitted. No test code was added or changed.
+Authenticated browser checks visited every role's sidebar sections and observed no whole-workspace loading fallback during transitions, with account identities retained. Officer location reset was separately confirmed after navigating away and back. No operational form was submitted. TypeScript, the production build, changed-file Prettier and Git whitespace checks passed; no test code was changed. The frontend-wide formatting check still reports 11 unrelated existing files. The existing backend suite was not rerun for this frontend-only navigation fix.
 
-### Route implementation migration
+### Routing and page ownership
 
-Screen JSX now lives in the corresponding `src/app/<role>/<section>/page.tsx`, rather than importing a complete role workspace screen. Administrator page panels, officer vehicle details/history and issued-record filtering, and manager appeal decision fields are colocated with their routes. These remain TypeScript pages to preserve the existing project conventions.
+Every sidebar section has a concrete Next.js App Router page under src/app/<role>/<section>/page.tsx. Screen JSX and page-specific panels live in those pages; shared hooks, shells, types, dialogs and reusable UI live in each role's _components/workspace.tsx. The former four src/features role workspace modules were removed. Files remain TypeScript page.tsx, matching the project.
 
-Shared workspace hooks, shells, types and reusable UI are in each role's `_components/workspace.tsx`. The four old `src/features` workspace modules were removed. Officer draft state remains in the persistent layout provider; its type import now points to the route-local shared module. Existing URLs, redirects, API requests and business behavior are preserved. No new test code was added, following the user's existing decision. The old officer test harness still requires an authorized update for the moved implementation.
+All role roots redirect to their /overview route. Staff OTP verification returns /admin/overview, /manager/overview or /officer/overview; owner sign-in and signup return /owner/overview. Owner Dashboard is now labeled Overview. Sidebar links expose aria-current, and My Vehicles remains active on nested document routes. No backend authorization or business rules changed.
 
-Verification for this migration: TypeScript and the final production build passed. The final build used `.next-route-review` outside the sandbox after Windows EPERM errors; temporary Next.js changes to tsconfig and next-env were restored. Authenticated browser review covered all four role overviews and sidebar sections, officer vehicle lookup and draft retention through back navigation, and owner document-route refresh. Screens were visually inspected without submitting operational changes. The frontend-wide formatting check reports 13 unrelated files; modified route files are formatted. The final helper colocation was checked again with TypeScript after browser review.
+### Officer state and inline Tailwind
 
-- Every sidebar section now has an explicit Next.js App Router `page.tsx`. Admin, manager and officer workspaces receive their section from the route instead of local tab state. Sidebar links expose `aria-current="page"`; overview shortcuts navigate to the corresponding routes.
-- Each role root (`/admin`, `/manager`, `/officer`, `/owner`) redirects to its `/overview` route. Owner navigation now calls the former Dashboard **Overview**. Staff OTP verification and owner sign-in/signup responses return the appropriate overview URL; see the backend handover.
-- `src/app/officer/layout.tsx` mounts an in-memory `OfficerDraftProvider`, preserving the searched vehicle, registration, selected violations, search text, location, observations and evidence across officer route navigation. Refresh intentionally clears this unsaved draft; leaving the officer layout clears it as well. No draft is stored in browser storage. The owner My Vehicles link stays active on nested document routes.
-- Routing verification: TypeScript and the production build passed. Authenticated browser sign-ins for all four roles landed on `/overview`; sidebar navigation, selected-link semantics, refresh/deep links and officer back navigation were checked. Officer vehicle selection and an unsaved violation/location survived navigation to Issued challans and back. Owner nested document navigation and the legacy owner-root redirect were checked. Rendered admin, manager, officer and owner interfaces were inspected; officer/owner were additionally inspected at 390px with no horizontal page overflow. No challan, payment, appeal decision or document update was submitted.
-- No test code was added or changed, as requested. The existing backend suite passed 58 tests with two optional database cases skipped. The six existing frontend officer tests fail because their VM harness assumes the old component's positional local state and does not load the new draft provider or supply the route section prop. They need an authorized harness update. The frontend-wide Prettier check reports 18 unrelated existing files; changed source files are formatted.
+OfficerDraftProvider was removed at the user's request. The officer layout now shares fetched workspace data only through WorkspaceDataProvider. Vehicle selection, registration, violation selections/search, location, observations and evidence are local to each page's workspace-hook instance and clear when leaving that section. Vehicle details does not carry a vehicle into issuance; its button reads Issue e-challan. Historical draft-retention checks below predate this removal.
 
-- Violation types show the current fine/date and a separate list of pending fine changes. The edit dialog supports cancelling each future change with confirmation and busy/error feedback.
-- The user's latest manual edit shortens the scheduled-change action to **Cancel** and the confirmation action to **Confirm**. **Keep change** and the separate form-level **Cancel** remain. Preserve these labels.
-- The user's latest manual edit removes the appeal-note explanatory helper text. The visible labels still switch between **Decision note (optional)** and **Rejection reason (required)**. Required/minimum-length behavior, trimming, saving feedback, and the server rule remain intact.
-- **Accessibility issue resolved:** removed the note input's dangling `aria-describedby` and the now-unused `appealId` prop from `AppealDecisionFields`. The visible wrapping label still names the input. The user's helper-text removal and button labels are preserved; required/minimum-length behavior is unchanged.
-- Read-only verification found the configured local database already has the final current/pending fine schema. Do not assume migrations are pending solely from earlier chronological notes. Backend migration files `001` and `002` are still untracked and must be included in the eventual commit.
+The large adminShellClass selector bundle was removed. Admin sidebar, tables, audit, dialogs and responsive/state styling now use utilities directly on their JSX elements. Static input/button class variables in staff sign-in, owner vehicle/document forms and officer issued-challan filters were also inlined. Existing themes, global CSS and business logic were preserved.
+
+### Live backend health pill
+
+src/components/backend-health.tsx provides BackendHealthProvider and BackendHealthPill. The root layout mounts the provider once per browser document/app session, including direct entry to a role page. It checks immediately, then every 15 minutes while the app is open. A new document/reload starts a fresh check. Client-side route navigation retains the provider and does not restart polling. Returning to a suspended tab triggers a check if the previous check is overdue.
+
+The homepage pill's current labels are **Checking System…** (amber), **System Operational** (green), and **Server Unavailable** (red). These labels include the user's latest copy edits, verified from source during the handover refresh. The earlier browser review used the original sentence-case labels and Backend unavailable wording; the copy edits were not separately reviewed in the browser. It has a polite, atomic status announcement and a decorative dot; status is conveyed through both text and color. Health uses the existing API base and api helper, GET /health with cache disabled, validates service=tars-api and status=ok, and treats HTTP errors, invalid responses, network/CORS failures and a 10-second timeout as unavailable. Requests do not overlap, and the timer, visibility listener and active request are cleaned up on unmount. No health status is persisted in browser storage.
+
+The existing backend health route reports API liveness, not per-request database readiness. No endpoint or database changes were needed. Correct NEXT_PUBLIC_API_URL and backend WEB_ORIGIN remain necessary for browser access.
+
+### Preserved functional details
+
+Current/pending fine controls and cancellation remain intact, including the user's Cancel/Confirm labels and Keep change. Manager appeal notes are optional for Under Review/Approved; Rejected still requires five trimmed characters. The removed helper text stays removed, with no dangling aria-describedby. The prior read-only database check confirmed the final fine schema locally; no new schema check or migration was performed in this task. Backend migrations 001/002 are now tracked in Git, superseding earlier untracked-file warnings.
 
 ## Current validation and follow-up
 
-The latest implementation check passed TypeScript and Prettier for the changed component and both handovers. The project-wide frontend formatting check still reports 22 unrelated files. The latest authenticated browser review used the running local application at port 3000, confirmed the note fields have visible accessible names and no dangling description reference, and visually inspected the rendered manager Appeals page. Optional notes remain optional; rejection still requires at least five characters. No appeal decision was submitted during that review.
+### Handover refresh
 
-The earlier cancellation and note-saving flows were exercised on a disposable database; the local application review for the accessibility fix was read-only apart from signing in. No new tests, database changes or production build were needed for the accessibility fix. This handover refresh reread the component and repository status and formatted the documentation; it did not rerun the earlier test suites. Preserve the user's short Cancel/Confirm labels and removed helper text.
+This documentation-only refresh compared both handovers with the current role routes/layouts, WorkspaceDataProvider, BackendHealthProvider, API health response, OTP destinations and Git status. No application code, test code, environment file or database record was changed, and no build, TypeScript check, test suite or browser review was rerun. The checks below are the earlier executed implementation results. Prettier and whitespace checks were run for this documentation refresh.
+
+The frontend working tree contains the health-pill and navigation changes. Include the untracked src/components/backend-health.tsx, src/components/workspace-data.tsx and admin/manager/owner layout.tsx files when committing, along with the modified role hooks, officer layout, manager list pages, root layout/homepage and handovers. The existing deletions of src/features/.gitkeep and src/lib/.gitkeep were left untouched. Backend runtime source is unchanged by the health/navigation follow-ups; its handover is modified. Backend migrations 001/002 are already tracked. No commit or push was made during this refresh.
+
+### Earlier implementation checks
+
+For the health-pill change, TypeScript, the production build and changed-file formatting passed. The backend suite was rerun: 58 passed, two optional database cases skipped. Live browser review used an isolated API on port 4002 and frontend on 3001, via temporary process environment overrides. It confirmed green status with the API running and red status after the review API stopped, and visually inspected desktop and 390px mobile rendering without horizontal page overflow. The user's existing backend on port 4000 was left running. The 15-minute timer and suspended-tab logic were inspected from source; no full 15-minute wait or timeout simulation was performed. No test code was added or changed.
+
+Earlier checks in this conversation verified all four login destinations and sidebar routes, page refresh/deep links, owner document refresh, officer form reset, and inline admin styling/modal/mobile rendering. Earlier production builds passed after the route migration. The frontend officer VM harness still references the removed workspace file and needs an authorized update; it was not rerun for the health-pill change. The final project-wide Prettier check reports 11 unrelated existing files; changed files pass. Historical validation sections describe their own runs and do not imply reruns.
 
 ## Runtime
 
@@ -78,12 +90,15 @@ npm run typecheck
 
 - `src/features/auth/staff-sign-in.tsx` — staff mobile and OTP form.
 - `src/features/auth/owner-access.tsx` — mobile/licence then OTP flow.
-- `src/features/admin/admin-console.tsx` — violation, fine, manager, area, and audit UI.
-- `src/features/manager/manager-workspace.tsx` — manager overview, officer assignment and account controls, scoped appeals/evidence links, and reports.
+- `src/components/backend-health.tsx` — root session health polling and homepage status pill.
+- `src/components/workspace-data.tsx` — role-layout response snapshots for smooth navigation; excludes unsaved forms and officer vehicle lookup state.
+- `src/app/{admin,manager,officer,owner}/layout.tsx` — mounts each role's response snapshot scope. Owner sign-in resets that scope.
+- `src/app/admin/*/page.tsx` — admin screens; `_components/workspace.tsx` owns shared data, shell and dialogs.
+- `src/app/manager/*/page.tsx` — manager screens; `_components/workspace.tsx` supplies shared data, shell and dialogs.
 - `src/components/metric-card.tsx` — shared white-to-blue metric card still used by the manager and officer dashboards; the owner dashboard has its own summary and compact lists.
-- `src/features/officer/officer-workspace.tsx` — officer field dashboard, vehicle/document lookup, document verification, e-challan issuance/evidence, and issued-challan payment-status table.
+- `src/app/officer/*/page.tsx` — officer screens; `_components/workspace.tsx` supplies page-local state and shared UI.
 - `src/features/officer/officer-document-preview.tsx` — scoped image/PDF preview and download for officer document review.
-- `src/features/owner/owner-workspace.tsx` — owner dashboard, vehicles, challans, payments, evidence-backed appeals, and notifications.
+- `src/app/owner/*/page.tsx` — owner screens; `_components/workspace.tsx` supplies shared data and UI.
 - `src/features/owner/owner-documents.tsx` — document list, upload/update modal, current status, and preview.
 - `src/features/owner/owner-add-vehicle.tsx` — vehicle creation dialog with optional documents.
 
@@ -95,7 +110,7 @@ All four role workspaces place the account section at the bottom of the sidebar 
 
 The owner **Selected vehicle** control appears on My Challans and My Appeals. It filters challans and eligible appeal choices; existing appeal history remains visible for all linked vehicles. Dashboard, My Vehicles, Payment History, and Notifications have no selector. Violation History and My Profile were removed from owner navigation. The sidebar owner name comes from `GET /auth/session`. Appeal status badges center their text and do not stretch to the height of the appeal card heading.
 
-`owner-workspace.tsx#Records` renders responsive challan cards with challan number, vehicle, date/time, venue, violation details, amount, status, and payment button. Cards use a two-column grid from the `md` breakpoint. My Challans has vehicle, search, and Paid/Unpaid filters; approved-appeal challans are excluded by the repository. The old `/owner/history` route remains in the project as a legacy route, but it is no longer linked from owner navigation.
+`src/app/owner/_components/workspace.tsx#Records` renders responsive challan cards with challan number, vehicle, date/time, venue, violation details, amount, status, and payment button. Cards use a two-column grid from the `md` breakpoint. My Challans has vehicle, search, and Paid/Unpaid filters; approved-appeal challans are excluded by the repository. The old `/owner/history` route remains in the project as a legacy route, but it is no longer linked from owner navigation.
 
 The My Appeals form includes an accessible Upload evidence control. It accepts up to five PDF, PNG, or video files (15 MB each), lists selected files with removal controls, and exposes a submit loading state. Appeal cards render the challan number in bold, then the appeal reference and complete persisted status/note history. Managers see jurisdiction-scoped evidence links next to the owner's appeal reason.
 
@@ -198,7 +213,7 @@ The authenticated visual review remains unfinished. The local page loaded and re
 
 ## Unfinished work and cautions
 
-1. No browser-level suite is present. Officer regression coverage exists in `tests/officer-workspace.test.cjs`, using a mocked hook harness rather than a real browser. Add end-to-end coverage for login, owner OTP, manager appeal decisions, and fixed sidebar behavior.
+1. No browser-level suite is present. The existing officer VM harness in `tests/officer-workspace.test.cjs` references the removed workspace file and needs an authorized update. No test code was changed in this routing/health session.
 
 2. Owner OTP delivery remains simulated. Coordinate with the backend before production use.
 
