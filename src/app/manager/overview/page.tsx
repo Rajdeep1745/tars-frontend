@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { MetricCard } from "@/components/metric-card";
 
 import {
@@ -13,7 +14,8 @@ export default function Page() {
   });
   return renderShell(
     <>
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="relative mb-7 flex flex-wrap items-end justify-between gap-4 pr-16">
+        <NotificationBell role="manager" className="absolute right-0 top-7" />
         <div>
           <p className="mb-2 text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-rose-700)]">
             Jurisdiction workspace

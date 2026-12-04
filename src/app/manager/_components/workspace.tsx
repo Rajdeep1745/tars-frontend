@@ -109,9 +109,10 @@ export const sections = [
   "Reports",
   "Activity",
 ] as const;
-export type Section = (typeof sections)[number];
+export type Section = (typeof sections)[number] | "Notifications";
 
 export const sectionRoutes: Record<Section, string> = {
+  Notifications: "/manager/notifications",
   Overview: "/manager/overview",
   Officers: "/manager/officers",
   Challans: "/manager/challans",
@@ -145,18 +146,23 @@ export function Panel({
   title,
   children,
   plain = false,
+  action,
 }: {
   title: string;
   children: React.ReactNode;
   plain?: boolean;
+  action?: React.ReactNode;
 }) {
   return (
     <section
       className={`rounded-[14px] border border-[var(--color-border)] p-5 shadow-[0_10px_25px_#0b2d3f0d] sm:p-6 ${plain ? "bg-white" : "bg-[linear-gradient(145deg,#fff_0%,#f3fbfb_100%)]"}`}
     >
-      <h2 className="font-serif text-xl font-semibold text-[var(--color-wine-900)]">
-        {title}
-      </h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-serif text-xl font-semibold text-[var(--color-wine-900)]">
+          {title}
+        </h2>
+        {action}
+      </div>
       <div className="mt-5">{children}</div>
     </section>
   );

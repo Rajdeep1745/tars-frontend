@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { useState } from "react";
 
 import {
@@ -11,7 +12,10 @@ export default function Page() {
   const { renderShell, appeals, decide, setSelectedEvidence, appealBusy } =
     useManagerWorkspace({ section: "Appeals" });
   return renderShell(
-    <Panel title="Appeals and complaints">
+    <Panel
+      title="Appeals and complaints"
+      action={<NotificationBell role="manager" />}
+    >
       <Rows
         empty="No appeals need review."
         items={appeals.map((item) => (

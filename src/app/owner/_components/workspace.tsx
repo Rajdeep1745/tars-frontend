@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { useWorkspaceData } from "@/components/workspace-data";
 
 import { useAlert } from "@/components/alert-provider";
@@ -48,16 +49,6 @@ export type EvidenceUpload = {
   size: number;
   data: string;
 };
-export type Notification = {
-  id: string;
-  title: string;
-  message: string;
-  type: string;
-  reference: string;
-  target: string;
-  read: boolean;
-  createdAt: string;
-};
 export type Dashboard = {
   vehicles: Vehicle[];
   selectedVehicleId: string | null;
@@ -69,9 +60,8 @@ export const links = [
   ["Overview", "/owner/overview"],
   ["My Vehicles", "/owner/vehicles"],
   ["My Challans", "/owner/challans"],
-  ["Payment History", "/owner/payments"],
   ["My Appeals", "/owner/appeals"],
-  ["Notifications", "/owner/notifications"],
+  ["Payment History", "/owner/payments"],
 ] as const;
 export const label: Record<string, string> = {
   unpaid: "Unpaid",
@@ -154,7 +144,6 @@ export function useOwnerWorkspace({
     challans: Challan[];
     payments?: Payment[];
     appeals?: Appeal[];
-    notifications?: Notification[];
     sessionName: string;
   }>("owner");
   const router = useRouter();
@@ -166,9 +155,6 @@ export function useOwnerWorkspace({
   const [challans, setChallans] = useState<Challan[]>(snapshot?.challans ?? []);
   const [payments, setPayments] = useState<Payment[]>(snapshot?.payments ?? []);
   const [appeals, setAppeals] = useState<Appeal[]>(snapshot?.appeals ?? []);
-  const [notifications, setNotifications] = useState<Notification[]>(
-    snapshot?.notifications ?? [],
-  );
   const [sessionName, setSessionName] = useState(snapshot?.sessionName ?? "");
   const [selected, setSelected] = useState("");
   useEffect(() => {
@@ -220,7 +206,6 @@ export function useOwnerWorkspace({
         Promise.allSettled([
           api<Payment[]>("/payments"),
           api<Appeal[]>("/appeals"),
-          api<Notification[]>("/notifications"),
         ]),
       ]);
       setDashboard(dash);
@@ -228,7 +213,7 @@ export function useOwnerWorkspace({
       setSessionName(session.name);
       if (showVehicleSelector && !selected && dash.selectedVehicleId)
         setSelected(dash.selectedVehicleId);
-      const [paymentResult, appealResult, notificationResult] = additional;
+      const [paymentResult, appealResult] = additional;
       const nextPayments =
         paymentResult.status === "fulfilled"
           ? paymentResult.value
@@ -237,10 +222,6 @@ export function useOwnerWorkspace({
         appealResult.status === "fulfilled"
           ? appealResult.value
           : snapshot?.appeals;
-      const nextNotifications =
-        notificationResult.status === "fulfilled"
-          ? notificationResult.value
-          : snapshot?.notifications;
       saveSnapshot({
         dashboard:
           showVehicleSelector && selected
@@ -250,19 +231,15 @@ export function useOwnerWorkspace({
         sessionName: session.name,
         payments: nextPayments,
         appeals: nextAppeals,
-        notifications: nextNotifications,
       });
       if (nextPayments) setPayments(nextPayments);
       if (nextAppeals) setAppeals(nextAppeals);
-      if (nextNotifications) setNotifications(nextNotifications);
       const pageResult =
         view === "payments"
           ? paymentResult
           : view === "appeals"
             ? appealResult
-            : view === "notifications"
-              ? notificationResult
-              : undefined;
+            : undefined;
       if (pageResult?.status === "rejected") throw pageResult.reason;
     } catch (err) {
       const issue = err as ApiError;
@@ -373,16 +350,6 @@ export function useOwnerWorkspace({
       );
     }
   }
-  async function markAllRead() {
-    await api("/notifications/read-all", { method: "POST" });
-    showAlert("success", "All notifications marked as read.");
-    await load();
-  }
-  async function readNotification(item: Notification) {
-    if (!item.read)
-      await api(`/notifications/${item.id}/read`, { method: "PATCH" });
-    router.push(item.target);
-  }
   const visibleChallans = selected
     ? challans.filter((item) => item.vehicleId === selected)
     : challans;
@@ -488,44 +455,54 @@ export function useOwnerWorkspace({
           id="owner-content"
           className="min-w-0 w-full p-5 sm:p-8 lg:ml-64 lg:w-[calc(100%-256px)] lg:p-6 xl:p-8 2xl:p-12"
         >
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-rose-700)]">
-                Personal account
-              </p>
-              <h1 className="mt-2 text-4xl font-bold tracking-[-.04em] text-[var(--color-wine-900)]">
-                {title}
-              </h1>
-            </div>
-            {view === "vehicles" && <OwnerAddVehicle onCreated={load} />}
-            {dashboard && showVehicleSelector && (
-              <label className="block text-[15px] font-semibold text-[var(--color-ink)]">
-                Selected vehicle
-                <select
-                  value={selected}
-                  onChange={(event) => {
-                    const vehicleId = event.target.value;
-                    setSelected(vehicleId);
-                    if (view === "challans")
-                      router.replace(
-                        vehicleId
-                          ? `/owner/challans?vehicleId=${encodeURIComponent(vehicleId)}`
-                          : "/owner/challans",
-                        { scroll: false },
-                      );
-                  }}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 font-normal focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
-                >
-                  <option value="">All linked vehicles</option>
-                  {dashboard.vehicles.map((vehicle) => (
-                    <option value={vehicle.id} key={vehicle.id}>
-                      {vehicle.registration} · {vehicle.make}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </header>
+          {view !== "notifications" && (
+            <header className="relative flex flex-col gap-4 pr-16 sm:flex-row sm:items-start sm:justify-between">
+              <NotificationBell
+                role="owner"
+                className="absolute right-0 top-7"
+              />
+              <div>
+                <p className="text-[15px] font-bold uppercase tracking-[.16em] text-[var(--color-rose-700)]">
+                  Personal account
+                </p>
+                <h1 className="mt-2 text-4xl font-bold tracking-[-.04em] text-[var(--color-wine-900)]">
+                  {title}
+                </h1>
+              </div>
+              {view === "vehicles" && (
+                <div className="sm:mt-7">
+                  <OwnerAddVehicle onCreated={load} />
+                </div>
+              )}
+              {dashboard && showVehicleSelector && (
+                <label className="block text-[15px] font-semibold text-[var(--color-ink)]">
+                  Selected vehicle
+                  <select
+                    value={selected}
+                    onChange={(event) => {
+                      const vehicleId = event.target.value;
+                      setSelected(vehicleId);
+                      if (view === "challans")
+                        router.replace(
+                          vehicleId
+                            ? `/owner/challans?vehicleId=${encodeURIComponent(vehicleId)}`
+                            : "/owner/challans",
+                          { scroll: false },
+                        );
+                    }}
+                    className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 font-normal focus:outline-none focus:ring-2 focus:ring-[var(--color-rose-500)]"
+                  >
+                    <option value="">All linked vehicles</option>
+                    {dashboard.vehicles.map((vehicle) => (
+                      <option value={vehicle.id} key={vehicle.id}>
+                        {vehicle.registration} · {vehicle.make}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </header>
+          )}
           {loading && !dashboard ? (
             <div className="mt-10 grid min-h-60 place-items-center">
               <div
@@ -534,7 +511,9 @@ export function useOwnerWorkspace({
               />
             </div>
           ) : (
-            <section className="mt-8">{children}</section>
+            <section className={view === "notifications" ? "" : "mt-8"}>
+              {children}
+            </section>
           )}
         </main>
       </div>
@@ -566,9 +545,6 @@ export function useOwnerWorkspace({
     setEvidence,
     selectEvidence,
     submittingAppeal,
-    markAllRead,
-    notifications,
-    readNotification,
     title,
   };
 }

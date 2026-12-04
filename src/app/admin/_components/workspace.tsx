@@ -69,9 +69,10 @@ export const tabs = [
   "Area managers",
   "Audit trail",
 ] as const;
-export type Tab = (typeof tabs)[number];
+export type Tab = (typeof tabs)[number] | "Notifications";
 
 export const tabRoutes: Record<Tab, string> = {
+  Notifications: "/admin/notifications",
   Overview: "/admin/overview",
   "Violation types": "/admin/violation-types",
   Areas: "/admin/areas",
@@ -305,7 +306,7 @@ export function useAdminConsole({ tab }: { tab: Tab }) {
         </aside>
         <main
           aria-busy={loading}
-          className="ml-[260px] max-w-[1450px] p-[45px_55px_70px] max-[900px]:ml-[210px] max-[900px]:p-7 max-[620px]:ml-0 max-[620px]:p-[28px_18px]"
+          className={`ml-[260px] ${tab === "Notifications" ? "" : "max-w-[1450px]"} p-[45px_55px_70px] max-[900px]:ml-[210px] max-[900px]:p-7 max-[620px]:ml-0 max-[620px]:p-[28px_18px]`}
         >
           {children}
         </main>

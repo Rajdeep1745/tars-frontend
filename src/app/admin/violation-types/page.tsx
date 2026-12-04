@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 
 import {
   formatDate,
@@ -33,7 +34,8 @@ function ViolationsPanel({
 }) {
   return (
     <>
-      <section className="my-[34px] flex items-start justify-between gap-5 max-[620px]:block">
+      <section className="relative my-[34px] flex items-start justify-between gap-5 pr-16 max-[620px]:block">
+        <NotificationBell role="admin" className="absolute right-0 top-0" />
         <div>
           <h2 className="m-0 font-serif text-[25px] font-semibold text-[var(--color-wine-900)]">
             Traffic violation catalogue

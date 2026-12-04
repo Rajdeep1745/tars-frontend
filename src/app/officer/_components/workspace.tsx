@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { useWorkspaceData } from "@/components/workspace-data";
 
 import { useAlert } from "@/components/alert-provider";
@@ -16,7 +17,11 @@ import {
 } from "react";
 
 export type Section =
-  "Overview" | "Vehicle details" | "Issue challan" | "Issued challans";
+  | "Overview"
+  | "Vehicle details"
+  | "Issue challan"
+  | "Issued challans"
+  | "Notifications";
 export type Vehicle = {
   id: string;
   registration: string;
@@ -83,12 +88,14 @@ export const sections: Section[] = [
   "Issued challans",
 ];
 export const sectionRoutes: Record<Section, string> = {
+  Notifications: "/officer/notifications",
   Overview: "/officer/overview",
   "Vehicle details": "/officer/vehicle-details",
   "Issue challan": "/officer/issue-challan",
   "Issued challans": "/officer/issued-challans",
 };
 export const sectionDescriptions: Record<Section, string> = {
+  Notifications: "Your assignment and area updates.",
   Overview: "Your area, recent enforcement records, and field actions.",
   "Vehicle details": "Find a vehicle and review its documents and history.",
   "Issue challan": "Record a violation and issue an e-challan.",
@@ -494,17 +501,23 @@ export function useOfficerWorkspace({ section }: { section: Section }) {
           aria-busy={loading}
           className="min-w-0 w-full p-5 sm:p-8 lg:ml-[245px] lg:w-[calc(100%-245px)] lg:p-6 xl:p-8 2xl:p-[44px_55px]"
         >
-          <header className="mb-7">
-            <p className="text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-rose-700)]">
-              Field operations
-            </p>
-            <h1 className="mt-2 font-serif text-[34px] font-semibold tracking-tight text-[var(--color-wine-950)] sm:text-[38px]">
-              {section}
-            </h1>
-            <p className="mt-1 text-[16px] text-[var(--color-muted)]">
-              {sectionDescriptions[section]}
-            </p>
-          </header>
+          {section !== "Notifications" && (
+            <header className="relative mb-7 pr-16">
+              <NotificationBell
+                role="officer"
+                className="absolute right-0 top-7"
+              />
+              <p className="text-[15px] font-bold uppercase tracking-[.15em] text-[var(--color-rose-700)]">
+                Field operations
+              </p>
+              <h1 className="mt-2 font-serif text-[34px] font-semibold tracking-tight text-[var(--color-wine-950)] sm:text-[38px]">
+                {section}
+              </h1>
+              <p className="mt-1 text-[16px] text-[var(--color-muted)]">
+                {sectionDescriptions[section]}
+              </p>
+            </header>
+          )}
           <section>{content}</section>
           {preview && (
             <EvidencePreview

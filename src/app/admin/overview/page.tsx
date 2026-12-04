@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/notifications";
 import { faArrowRight, faUserTie } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -34,7 +35,8 @@ function OverviewPanel({
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-7">
+      <header className="relative flex flex-col gap-3 border-b border-[var(--color-border)] pb-7 pr-16">
+        <NotificationBell role="admin" className="absolute right-0 top-7" />
         <p className="text-[15px] font-bold uppercase tracking-[0.16em] text-[var(--color-rose-700)]">
           Administration workspace
         </p>
